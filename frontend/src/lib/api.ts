@@ -1,16 +1,39 @@
 export type Kind = 'series' | 'film'
 
-/** What everyone sees of a Title. */
-export type ReelTitle = { id: number; name: string; hasPoster: boolean }
+/** Status of a Title or, except for Want to Watch, of a Viewing. */
+export type Status = 'want-to-watch' | 'in-progress' | 'finished'
 
-/** A season of a series. The date is the ISO date on which it starts, if TMDB knows it. */
-export type Season = { number: number; airDate: string | null; episodes: number }
+/** Only the Owner is told the status. */
+export type ReelTitle = { id: number; name: string; hasPoster: boolean; status?: Status }
+
+/** A season of a series. The ISO dates say when it starts and when all its episodes have aired, if TMDB knows it. */
+export type Season = { number: number; startsOn: string | null; completeOn: string | null; episodes: number }
+
+/**
+ * A part of a Viewing watched without a break between seasons. The ISO date of the start is null if it is unknown, the
+ * finish is one or only a year, and null while in progress. A film has no seasons.
+ */
+export type Stretch = {
+  startedOn: string | null
+  finishedOn: string | null
+  firstSeason: number | null
+  lastSeason: number | null
+}
+
+export type Viewing = { id: number; status: Exclude<Status, 'want-to-watch'>; stretches: Stretch[] }
+
+/** What the Owner enters about a Viewing. */
+export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>>
+
+/** What is wrong with the entered details, by field. */
+export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string }
 
 export type Title = ReelTitle & {
+  status: Status
   kind: Kind
   year: number | null
   /** In the words of TMDB. */
-  status: string | null
+  tmdbStatus: string | null
   /** Whether a series has more to come; null for a film or if TMDB does not say. */
   goesOn: boolean | null
   /** Minutes, of a film only. */
@@ -32,14 +55,13 @@ export type SearchResult = {
 /** Why TMDB gave no answer. */
 export type TmdbProblem = 'not-set-up' | 'refused' | 'busy' | 'not-found' | 'unavailable'
 
-type ErrorBody = { errors?: { q?: string }; problem?: TmdbProblem }
+type ErrorBody = { errors?: FieldErrors; problem?: TmdbProblem }
 
 export class ApiError extends Error {
   readonly status: number
   /** Seconds to wait before trying again, if the server asked for that. */
   readonly retryAfter: number | null
-  /** What is wrong with the entered details, by field. */
-  readonly fieldErrors: { q?: string }
+  readonly fieldErrors: FieldErrors
   readonly problem: TmdbProblem | null
 
   constructor(response: Response, body: ErrorBody) {
@@ -80,6 +102,26 @@ export const addTitle = async ({ kind, tmdbId }: SearchResult): Promise<{ id: nu
   (await request('/titles', withJson('POST', { kind, tmdbId }))).json()
 
 export const removeTitle = (id: number) => request(`/titles/${id}`, { method: 'DELETE' })
+
+export async function getViewings(titleId: string): Promise<Viewing[]> {
+  const body: { viewings: Viewing[] } = await (await request(`/titles/${encodeURIComponent(titleId)}/viewings`)).json()
+  return body.viewings
+}
+
+export const startViewing = (titleId: number, startedOn: string) =>
+  request(`/titles/${titleId}/viewings`, withJson('POST', { startedOn }))
+
+/** Records a Viewing that is finished already. */
+export const recordViewing = (titleId: number, details: ViewingDetails) =>
+  request(`/titles/${titleId}/past-viewings`, withJson('POST', details))
+
+export const finishViewing = (id: number, details: ViewingDetails) => request(`/viewings/${id}/finish`, withJson('POST', details))
+
+/** Corrects a Stretch by its place in the Viewing, counted from 1. */
+export const correctStretch = (viewingId: number, number: number, details: ViewingDetails) =>
+  request(`/viewings/${viewingId}/stretches/${number}`, withJson('PUT', details))
+
+export const deleteViewing = (id: number) => request(`/viewings/${id}`, { method: 'DELETE' })
 
 export async function searchTitles(text: string, signal: AbortSignal): Promise<SearchResult[]> {
   const body: { results: SearchResult[] } = await (await request(`/search?${new URLSearchParams({ q: text })}`, { signal })).json()

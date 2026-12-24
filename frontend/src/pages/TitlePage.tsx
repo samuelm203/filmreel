@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { OwnerPage } from '@/components/OwnerPage'
 import { Notice } from '@/components/Page'
 import { Poster } from '@/components/Poster'
+import { StatusLabel } from '@/components/StatusLabel'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Viewings } from '@/components/Viewings'
 import { ApiError, removeTitle, type Season, type Title } from '@/lib/api'
 import { formatKind, formatMinutes } from '@/lib/format'
 import { isNotFound, isUnauthorized, reelQuery, searchesKey, titleQuery } from '@/lib/queries'
@@ -78,6 +80,9 @@ function TitleView({ title }: { title: Title }) {
           <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
           {title.runtime && <p className="mt-1">{formatMinutes(title.runtime)}</p>}
           {title.goesOn !== null && <p className="mt-1">{outlook(title)}</p>}
+          <div className="mt-3">
+            <StatusLabel status={title.status} />
+          </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <RemoveButton title={title} />
           </div>
@@ -89,29 +94,32 @@ function TitleView({ title }: { title: Title }) {
           )}
         </div>
       </div>
+      <div className="mt-14">
+        <Viewings title={title} />
+      </div>
       {title.kind === 'series' && <Seasons seasons={title.seasons} />}
     </article>
   )
 }
 
 /** Whether a series goes on. */
-function outlook({ goesOn, status }: Title): string {
+function outlook({ goesOn, tmdbStatus }: Title): string {
   if (goesOn) return 'The series goes on.'
-  return status === 'Canceled' ? 'The series was cancelled.' : 'The series has ended.'
+  return tmdbStatus === 'Canceled' ? 'The series was cancelled.' : 'The series has ended.'
 }
 
 function Seasons({ seasons }: { seasons: Season[] }) {
   return (
-    <section data-pond="calm" className="surface-pale mt-14 max-w-2xl p-5 sm:p-7">
+    <section data-pond="calm" className="surface-pale mt-10 max-w-2xl p-5 sm:p-7">
       <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">Seasons</h2>
       {seasons.length === 0 ? (
         <p className="mt-5">TMDB lists no seasons yet.</p>
       ) : (
         <ul className="mt-5 grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1.5 sm:gap-x-6">
-          {seasons.map(({ number, airDate, episodes }) => (
+          {seasons.map(({ number, startsOn, episodes }) => (
             <li key={number} className="col-span-3 grid grid-cols-subgrid">
               <span>Season {number}</span>
-              <span>{airDate?.slice(0, 4)}</span>
+              <span>{startsOn?.slice(0, 4)}</span>
               <span>{episodes === 1 ? '1 episode' : `${episodes} episodes`}</span>
             </li>
           ))}
@@ -122,6 +130,12 @@ function Seasons({ seasons }: { seasons: Season[] }) {
 }
 
 function RemoveButton({ title }: { title: Title }) {
+  const belongings = new Intl.ListFormat('en-GB').format([
+    'The title',
+    'its details',
+    ...(title.hasPoster ? ['its poster'] : []),
+    ...(title.status === 'want-to-watch' ? [] : ['all its viewings']),
+  ])
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -149,7 +163,7 @@ function RemoveButton({ title }: { title: Title }) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">Remove “{title.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>The title and everything about it are deleted for good.</AlertDialogDescription>
+          <AlertDialogDescription>{belongings} are deleted for good.</AlertDialogDescription>
           {mutation.isError && (
             <p role="alert" className="problem">
               {mutation.error instanceof ApiError && mutation.error.status === 401

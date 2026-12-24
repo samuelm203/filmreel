@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
+import { StatusLabel } from '@/components/StatusLabel'
 import { Button } from '@/components/ui/button'
 import type { ReelTitle } from '@/lib/api'
-import { reelQuery, useIsOwner } from '@/lib/queries'
+import { reelQuery } from '@/lib/queries'
 
 export function ReelPage() {
   const reel = useQuery(reelQuery)
@@ -24,15 +25,14 @@ export function ReelPage() {
 }
 
 function Titles({ titles }: { titles: ReelTitle[] }) {
-  const isOwner = useIsOwner()
   if (titles.length === 0) return <EmptyReel />
   return (
     <ul className="mt-[clamp(3rem,6vw,5.5rem)] grid grid-cols-2 gap-x-[clamp(1.75rem,6.5vw,7rem)] gap-y-[clamp(3rem,6vw,6rem)] min-[560px]:grid-cols-3 min-[1000px]:grid-cols-4 min-[1600px]:grid-cols-5 min-[2100px]:grid-cols-6">
       {titles.map((title) => (
         // Koi may pass below a Title.
         <li key={title.id} data-pond="name" className="min-w-0 even:translate-y-[clamp(1.25rem,3vw,2.75rem)]">
-          {/* Only the Owner can open a Title. */}
-          {isOwner ? (
+          {/* Only the Owner is told the status, and only the Owner can open a Title. */}
+          {title.status ? (
             <Link to={`/titles/${title.id}`} className="group block outline-offset-8">
               <Tile title={title} />
             </Link>
@@ -54,6 +54,7 @@ function Tile({ title }: { title: ReelTitle }) {
         <h2 className="line-clamp-3 text-[clamp(1.75rem,2.4vw,2.4rem)] leading-[0.95] wrap-anywhere group-hover:underline">
           {title.name}
         </h2>
+        {title.status && <StatusLabel status={title.status} />}
       </div>
     </>
   )

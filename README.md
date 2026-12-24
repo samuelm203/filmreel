@@ -2,7 +2,7 @@
 
 A personal website for tracking the series and films you watch. One Owner keeps the reel, everyone else sees the posters and names on it. It is a sister of [Bookshelf](https://github.com/samuelm203/bookshelf).
 
-So far the Owner can log in, search TMDB, add Titles and open them, and Visitors see their posters and names. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
+So far the Owner can log in, search TMDB, add Titles and track Viewings of them, and Visitors see their posters and names. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
 
 Terms are defined in [`CONTEXT.md`](CONTEXT.md), decisions in [`docs/adr`](docs/adr).
 
