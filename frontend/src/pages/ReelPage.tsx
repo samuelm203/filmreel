@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { ReelGoals } from '@/components/Goals'
 import { Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
 import { Stars } from '@/components/Rating'
@@ -14,6 +15,7 @@ export function ReelPage() {
   const reel = useQuery(reelQuery)
   return (
     <Page isHome>
+      <ReelGoals />
       {reel.data ? (
         <>
           <ReelNews titles={reel.data} />

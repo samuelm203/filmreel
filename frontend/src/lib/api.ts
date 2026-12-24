@@ -45,7 +45,7 @@ export type Viewing = {
 export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>> & { rating?: number | null }
 
 /** What is wrong with the entered details, by field. */
-export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string; rating?: string; name?: string }
+export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string; rating?: string; name?: string; viewings?: string }
 
 export type Title = ReelTitle & {
   status: Status
@@ -190,6 +190,48 @@ export async function searchTitles(text: string, signal: AbortSignal): Promise<S
 export async function getSeasons(tmdbId: number): Promise<Season[]> {
   const body: { seasons: Season[] } = await (await request(`/search/series/${tmdbId}/seasons`)).json()
   return body.seasons
+}
+
+/** What was finished in a year. The minutes are estimated, and incomplete if something about them is unknown. */
+export type YearTotals = { year: number; series: number; films: number; minutes: number; incomplete: boolean }
+
+export type Statistics = {
+  /** Newest first; only years in which something was finished. */
+  years: YearTotals[]
+  /** How many finished Titles are missing from the minutes altogether. */
+  leftOut: number
+  /** How many finished Titles are in the minutes with only a part of what was watched. */
+  partlyLeftOut: number
+}
+
+export const getStatistics = async (): Promise<Statistics> => (await request('/statistics')).json()
+
+/** A Yearly Goal with what became of it. */
+export type Goal = {
+  year: number
+  kind: Kind
+  /** How many to finish. */
+  viewings: number
+  finished: number
+  /** How many the Owner is ahead of an even pace, or behind it if negative. Null for any year but the current one. */
+  ahead: number | null
+}
+
+/** The current year is that of the server, which the goals go by. */
+export type Goals = { thisYear: number; goals: Goal[] }
+
+export const getGoals = async (): Promise<Goals> => (await request('/goals')).json()
+
+export const setGoal = (year: number, kind: Kind, viewings: number | null) =>
+  request(`/goals/${year}/${kind}`, withJson('PUT', { viewings }))
+
+export async function removeGoal(year: number, kind: Kind): Promise<void> {
+  try {
+    await request(`/goals/${year}/${kind}`, { method: 'DELETE' })
+  } catch (error) {
+    // It was removed elsewhere already, which is what we want.
+    if (!(error instanceof ApiError && error.status === 404)) throw error
+  }
 }
 
 export const searchPosterUrl = (poster: string) => `/api/search/posters/${encodeURIComponent(poster)}`

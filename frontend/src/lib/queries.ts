@@ -1,5 +1,5 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
-import { ApiError, getReel, getSession, getTitle, getViewings, searchTitles } from '@/lib/api'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError, getGoals, getReel, getSession, getStatistics, getTitle, getViewings, searchTitles } from '@/lib/api'
 
 /** Tries once more, unless the server has understood the request and refused it. */
 const retry = (failures: number, error: Error) => failures < 1 && !(error instanceof ApiError && error.status < 500)
@@ -33,3 +33,24 @@ export const isNotFound = (error: unknown) => error instanceof ApiError && error
 export const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
 
 export const useIsOwner = () => useQuery(sessionQuery).data?.owner ?? false
+
+export const goalsQuery = queryOptions({ queryKey: ['goals'], queryFn: getGoals, retry })
+
+/** The Yearly Goals, for use in what only the Owner sees. */
+export function useGoals() {
+  const queryClient = useQueryClient()
+  const isOwner = useIsOwner()
+  return useQuery({
+    ...goalsQuery,
+    // Logging out drops the session first, and must not ask for them again.
+    enabled: () => isOwner && (queryClient.getQueryData(sessionQuery.queryKey)?.owner ?? false),
+  })
+}
+
+export const statisticsQuery = queryOptions({
+  queryKey: ['statistics'],
+  queryFn: getStatistics,
+  // Follows from the Titles and their Viewings, so it is loaded anew each time.
+  gcTime: 0,
+  retry,
+})

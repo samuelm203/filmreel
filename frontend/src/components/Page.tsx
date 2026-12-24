@@ -60,6 +60,7 @@ function Navigation() {
     <nav aria-label="Site" className="flex flex-wrap gap-x-6">
       <NavigationLink to="/">Reel</NavigationLink>
       <NavigationLink to="/titles/new">Add title</NavigationLink>
+      <NavigationLink to="/statistics">Statistics</NavigationLink>
     </nav>
   )
 }

@@ -2,7 +2,9 @@
 
 A personal website for tracking the series and films you watch. One Owner keeps the reel, everyone else sees the posters and names on it. It is a sister of [Bookshelf](https://github.com/samuelm203/bookshelf).
 
-So far the Owner can log in, search TMDB, add Titles, one by one or many in a row, track and rate Viewings of them, and go on with a series when it has a New Season. The app refreshes every Title from TMDB once a week, and deletes what it could not refresh for 180 days, because TMDB forbids keeping its data for longer than 6 months. Visitors see posters and names. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
+The Owner searches TMDB and adds Titles, one by one or many in a row, tracks and rates Viewings of them, and goes on with a series when it has a New Season. Statistics show the series, films and estimated hours of each year, and a Yearly Goal can be set for series and for films. Visitors see posters and names, and nothing else.
+
+The app refreshes every Title from TMDB once a week, and deletes what it could not refresh for 180 days, because TMDB forbids keeping its data for longer than 6 months. Hours are worked out from the current runtimes each time, so they are an estimate and may change with a refresh.
 
 Terms are defined in [`CONTEXT.md`](CONTEXT.md), decisions in [`docs/adr`](docs/adr).
 
