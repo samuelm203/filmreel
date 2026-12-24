@@ -28,7 +28,7 @@ export interface PondLayout {
   top: number
   /** Nothing in the pond may cover these, and the water around them is still. */
   calm: Rect[]
-  /** Koi may swim below these, but nothing else may touch them. */
+  /** Koi swim and flotsam drifts below these, but nothing else may touch them. */
   names: Rect[]
   /** Where koi may swim. */
   waters: Pond

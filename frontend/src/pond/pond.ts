@@ -40,8 +40,8 @@ const KOI_COLOURS: Record<KoiPart, number> = {
 
 /**
  * Lets koi swim behind the content of an element, for decoration only. The content says with the attribute data-pond
- * what it is: "calm" for texts, which nothing covers, "name" for a Title, which only koi swim below, and "raft" for what
- * floats on the water. With reduced motion everything keeps still. Returns how to stop.
+ * what it is: "calm" for texts, which nothing covers, "name" for a Title, which koi and flotsam pass below, and "raft"
+ * for what floats on the water. With reduced motion everything keeps still. Returns how to stop.
  */
 export function startPond(canvas: HTMLCanvasElement, parent: HTMLElement): () => void {
   const context = canvas.getContext('2d')
