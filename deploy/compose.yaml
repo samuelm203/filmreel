@@ -1,0 +1,21 @@
+# The app as run on the server, together with one of the two files beside this one. See README.md.
+name: filmreel
+
+services:
+  # Not called app, because in the network of Bookshelf that name leads to Bookshelf.
+  filmreel:
+    # Downloaded by the scripts, which give it this name.
+    image: filmreel:current
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      FILMREEL_PASSWORD_HASH: ${FILMREEL_PASSWORD_HASH:?Run set-password.sh first}
+      FILMREEL_TMDB_TOKEN: ${FILMREEL_TMDB_TOKEN:-}
+      # Caddy sets it itself on every request, so a client cannot forge it.
+      FILMREEL_CLIENT_IP_HEADER: X-Real-IP
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    volumes:
+      - ${DATA_DIR:-/var/lib/filmreel}:/data
+    ports:
+      # Only for the health check on the server itself. Bookshelf has 8080.
+      - 127.0.0.1:8081:8080

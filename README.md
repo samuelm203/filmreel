@@ -74,4 +74,6 @@ cd frontend && npm run lint && npm run build
 
 Behind a proxy, set `FILMREEL_CLIENT_IP_HEADER`. Otherwise all visitors share the proxy's address, and anyone's failed logins can lock you out for 15 minutes. Only name a header that the proxy always sets itself.
 
+[`deploy`](deploy/README.md) holds scripts which run it on a server, with HTTPS, nightly updates and backups.
+
 Run exactly one instance, see [ADR 0001](docs/adr/0001-sqlite-on-a-single-instance.md).
