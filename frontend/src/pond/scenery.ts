@@ -1,6 +1,8 @@
 import { distanceTo, isNear, seeded, type Point } from './geometry'
+import { type Bridge, isNearBridge, paintBridge, placeBridge } from './dwellers/bridge'
 import { Dragonfly } from './dwellers/dragonfly'
 import type { Dweller, Paint } from './dwellers/dweller'
+import { Flotsam } from './dwellers/flotsam'
 import { LilyPads } from './dwellers/lily-pads'
 import { Reeds } from './dwellers/reeds'
 import { Ripples } from './dwellers/ripples'
@@ -71,12 +73,14 @@ export class Scenery {
   private readonly above = new Map<number, number>()
   /** The same as x, y and colour in turns, which is faster to draw. */
   private readonly fixed: number[] = []
+  private readonly bridge?: Bridge
   private readonly spare: (paint: Paint) => Paint
   private readonly toGround: Paint
   private readonly cover: Paint
   /** In the order in which they are drawn. What is fixed lies between the last two groups. */
   private readonly dwellers: Record<'belowKoi' | 'onWater' | 'onTop', Dweller[]>
   private readonly layout: PondLayout
+  private readonly flotsam: Flotsam
   private time: number
   /** Only these rows are in view. */
   private rows: [from: number, to: number]
@@ -98,13 +102,17 @@ export class Scenery {
     this.cover = this.spare((x, y, colour) => this.above.set(y * width + x, colour))
     this.tiles = [noiseTile(random, 5), noiseTile(random, 7)]
     this.rows = [0, height]
+    this.bridge = placeBridge(layout)
+    const pads = new LilyPads(layout, this.bridge)
+    this.flotsam = new Flotsam(layout, pads.televisions, seeded(815), earlier?.flotsam)
     this.paintWater(noiseTile(random, 4))
     this.paintPebbles(random)
+    if (this.bridge) paintBridge(this.bridge, this.toGround, this.cover)
     this.paintBank(random)
     this.dwellers = {
       belowKoi: [new Ripples(layout, chance)],
-      onWater: [new LilyPads(layout)],
-      onTop: [new Reeds(layout, random), new Dragonfly(layout, chance)],
+      onWater: [pads, this.flotsam],
+      onTop: [new Reeds(layout, random, this.bridge), new Dragonfly(layout, chance)],
     }
     this.above.forEach((colour, at) => {
       this.fixed.push(at % width, Math.floor(at / width), colour)
@@ -198,15 +206,18 @@ export class Scenery {
   private paintBank(random: () => number) {
     const { width, top } = this.layout
     const edge = (x: number) => top - 5 + Math.round(3 * Math.sin(x / 17) + 2.6 * Math.sin(x / 7))
+    const onBridge = (x: number) => isNearBridge(x, top, this.bridge, 6)
     for (let x = 0; x < width; x++) {
       const depth = edge(x)
       for (let y = 0; y < depth; y++) {
+        if (this.above.has(y * width + x)) continue
         this.cover(x, y, y >= depth - 1 ? BANK_EDGE : BANK)
       }
     }
     for (let x = 3; x < width; x += 7 + random() * 23) {
       const [wide, high] = [4 + random() * 6, 2.7 + random() * 3]
       const at = Math.round(x)
+      if (onBridge(at)) continue
       this.stone(at, edge(at) + 1, wide, high, STONE, this.cover)
       x += wide
     }

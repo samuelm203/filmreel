@@ -1,6 +1,7 @@
 import { isNear, type Point } from '../geometry'
 import { tone } from '../palette'
 import type { PondLayout } from '../pond-layout'
+import { type Bridge, isNearBridge } from './bridge'
 import type { Dweller, Paint } from './dweller'
 
 const [DARK, MIDDLE, LIGHT] = [tone(0.14), tone(0.4), tone(0.52)]
@@ -15,7 +16,7 @@ interface Blade extends Point {
 export class Reeds implements Dweller {
   private readonly blades: Blade[] = []
 
-  constructor(layout: PondLayout, random: () => number) {
+  constructor(layout: PondLayout, random: () => number, bridge?: Bridge) {
     const { width, top, calm } = layout
     const clumps = [0.02, 0.44, 0.52, 0.72, 0.9, 0.97]
     for (const clump of clumps) {
@@ -28,7 +29,8 @@ export class Reeds implements Dweller {
         const length = 15 + random() * 11 - Math.abs(spread) * 4
         const lean = spread * 15
         const head = Math.abs(spread) < 0.7 && random() < 0.45
-        if (!isNear(x, y, calm, 3)) this.blades.push({ x, y, length, lean, head })
+        const free = !isNearBridge(x, y, bridge, 4) && !isNearBridge(x + lean, y - length, bridge, 4)
+        if (free && !isNear(x, y, calm, 3)) this.blades.push({ x, y, length, lean, head })
       }
     }
     this.blades.sort((a, b) => a.y - b.y)
