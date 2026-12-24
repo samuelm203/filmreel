@@ -13,6 +13,8 @@ data class Config(
     val clientIpHeader: String? = null,
     /** Directory of the built frontend; null serves the API alone. */
     val frontend: Path? = null,
+    /** API Read Access Token of TMDB. Without it, no Title can be searched or added. */
+    val tmdbToken: String? = null,
 ) {
     init {
         require(isPasswordHash(passwordHash)) {
@@ -34,6 +36,7 @@ data class Config(
                 },
                 clientIpHeader = value("FILMREEL_CLIENT_IP_HEADER"),
                 frontend = value("FILMREEL_FRONTEND")?.let(::Path),
+                tmdbToken = value("FILMREEL_TMDB_TOKEN")?.trim(),
             )
         }
     }
