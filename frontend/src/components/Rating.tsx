@@ -24,16 +24,17 @@ type RatingInputProps = {
   /** Tells screen readers which of several inputs this is. */
   context: string
   rating: number | null
+  disabled?: boolean
   onChange: (rating: number | null) => void
 }
 
 /** Stars to choose from, as radio buttons, so arrow keys work as usual. */
-export function RatingInput({ name, context, rating, onChange }: RatingInputProps) {
+export function RatingInput({ name, context, rating, disabled, onChange }: RatingInputProps) {
   const first = useRef<HTMLInputElement>(null)
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3">
-      <fieldset>
+      <fieldset disabled={disabled}>
         <legend className="sr-only">Rating {context}</legend>
         <div className="-ml-2.5 flex">
           {choices.map((stars) => (
@@ -59,6 +60,7 @@ export function RatingInput({ name, context, rating, onChange }: RatingInputProp
           type="button"
           size="sm"
           variant="ghost"
+          disabled={disabled}
           onClick={() => {
             // This button is about to disappear.
             first.current?.focus()

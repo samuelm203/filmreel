@@ -7,6 +7,7 @@ import { ScrollToTop } from '@/components/ScrollToTop'
 import { AddTitlePage } from '@/pages/AddTitlePage'
 import { CreditsPage } from '@/pages/CreditsPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { ManyTitlesPage } from '@/pages/ManyTitlesPage'
 import { ReelPage } from '@/pages/ReelPage'
 import { TitlePage } from '@/pages/TitlePage'
 
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<LoginPage />} />
           <Route path="/credits" element={<CreditsPage />} />
           <Route path="/titles/new" element={<AddTitlePage />} />
+          <Route path="/titles/new/many" element={<ManyTitlesPage />} />
           <Route path="/titles/:id" element={<TitlePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

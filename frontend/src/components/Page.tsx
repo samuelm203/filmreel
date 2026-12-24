@@ -1,9 +1,20 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { NavLink } from 'react-router'
 import { Pond } from '@/components/Pond'
 import { SchemePicker } from '@/components/SchemePicker'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { ApiError, logout } from '@/lib/api'
+import { discardEntries, useEntries } from '@/lib/entries'
 import { useIsOwner } from '@/lib/queries'
 
 /** Frame around every page: a pond with the content on it, and the footer. */
@@ -88,6 +99,8 @@ export function Notice({ title, children }: { title: string; children?: ReactNod
 }
 
 function LogoutButton() {
+  const entries = useEntries()
+  const [isAsking, setIsAsking] = useState(false)
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: async () => {
@@ -99,12 +112,16 @@ function LogoutButton() {
       }
     },
     // Drop everything loaded as the Owner, so nothing private stays on a shared device.
-    onSuccess: () => queryClient.resetQueries(),
+    onSuccess: () => {
+      setIsAsking(false)
+      discardEntries()
+      return queryClient.resetQueries()
+    },
   })
 
   return (
     <div className="flex flex-wrap items-center gap-x-4">
-      {mutation.isError && (
+      {mutation.isError && !isAsking && (
         <p role="alert" className="problem">
           Logging out failed.
         </p>
@@ -112,11 +129,33 @@ function LogoutButton() {
       <button
         type="button"
         disabled={mutation.isPending}
-        onClick={() => mutation.mutate()}
+        onClick={() => (entries.length > 0 ? setIsAsking(true) : mutation.mutate())}
         className="pixel-text min-h-11 disabled:opacity-60 decoration-3 underline-offset-4 hover:underline"
       >
         Log out
       </button>
+      <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Log out anyway?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {entries.length === 1 ? '1 title on your list has' : `${entries.length} titles on your list have`} not been saved yet.
+              Logging out deletes {entries.length === 1 ? 'it' : 'them'} from this device.
+            </AlertDialogDescription>
+            {mutation.isError && (
+              <p role="alert" className="problem">
+                Logging out failed.
+              </p>
+            )}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay logged in</AlertDialogCancel>
+            <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+              Log out
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -37,6 +37,12 @@ function AddTitle() {
   return (
     <>
       <PageHeading>Add a title</PageHeading>
+      <p data-pond="calm" className="on-water mt-4 w-max max-w-full">
+        Filling the reel?{' '}
+        <Link to="/titles/new/many" className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">
+          Add many titles in a row
+        </Link>
+      </p>
       <div className="max-w-2xl">
         <TitleSearch>
           {(result) => {

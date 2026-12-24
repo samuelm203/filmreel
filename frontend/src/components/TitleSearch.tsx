@@ -94,7 +94,7 @@ function errorMessage(error: Error): string {
   return tmdbProblemMessage(error) ?? 'Searching failed. Check your connection and try again.'
 }
 
-function Thumbnail({ poster }: { poster: string | null }) {
+export function Thumbnail({ poster }: { poster: string | null }) {
   const [isBroken, setIsBroken] = useState(false)
   const className = 'bg-current/20 aspect-2/3 w-14 shrink-0 self-start'
   if (!poster || isBroken) return <span aria-hidden className={className} />

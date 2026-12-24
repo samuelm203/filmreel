@@ -26,7 +26,7 @@ export type Viewing = { id: number; status: Exclude<Status, 'want-to-watch'>; st
 export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>> & { rating?: number | null }
 
 /** What is wrong with the entered details, by field. */
-export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string }
+export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string; rating?: string }
 
 export type Title = ReelTitle & {
   status: Status
@@ -55,7 +55,7 @@ export type SearchResult = {
 /** Why TMDB gave no answer. */
 export type TmdbProblem = 'not-set-up' | 'refused' | 'busy' | 'not-found' | 'unavailable'
 
-type ErrorBody = { errors?: FieldErrors; problem?: TmdbProblem }
+type ErrorBody = { errors?: FieldErrors; problem?: TmdbProblem; titleId?: number }
 
 export class ApiError extends Error {
   readonly status: number
@@ -63,6 +63,8 @@ export class ApiError extends Error {
   readonly retryAfter: number | null
   readonly fieldErrors: FieldErrors
   readonly problem: TmdbProblem | null
+  /** The Title that is on the reel already. */
+  readonly titleId: number | null
 
   constructor(response: Response, body: ErrorBody) {
     super(`Request failed with status ${response.status}`)
@@ -70,6 +72,7 @@ export class ApiError extends Error {
     this.retryAfter = Number(response.headers.get('Retry-After')) || null
     this.fieldErrors = body.errors ?? {}
     this.problem = body.problem ?? null
+    this.titleId = body.titleId ?? null
   }
 }
 
@@ -101,6 +104,19 @@ export const getTitle = async (id: string): Promise<Title> => (await request(`/t
 export const addTitle = async ({ kind, tmdbId }: SearchResult): Promise<{ id: number; posterFailed: boolean }> =>
   (await request('/titles', withJson('POST', { kind, tmdbId }))).json()
 
+/** One of many Titles added in a row. Without a finish, the Title becomes Want to Watch. */
+export type NewEntry = Pick<SearchResult, 'kind' | 'tmdbId'> &
+  Pick<ViewingDetails, 'finishedOn' | 'lastSeason' | 'rating'> & {
+    /** Whether the Owner was told that the Title is on the reel, and so wants another Viewing of it. */
+    isRepeat: boolean
+  }
+
+/** By the key the server knows an entry that it has saved already. */
+export async function saveEntry(entry: NewEntry, key: string): Promise<{ titleId: number | null; posterFailed: boolean }> {
+  const init = withJson('POST', entry)
+  return (await request('/entries', { ...init, headers: { ...init.headers, 'Entry-Key': key } })).json()
+}
+
 export const removeTitle = (id: number) => request(`/titles/${id}`, { method: 'DELETE' })
 
 export async function getViewings(titleId: string): Promise<Viewing[]> {
@@ -129,6 +145,12 @@ export const deleteViewing = (id: number) => request(`/viewings/${id}`, { method
 export async function searchTitles(text: string, signal: AbortSignal): Promise<SearchResult[]> {
   const body: { results: SearchResult[] } = await (await request(`/search?${new URLSearchParams({ q: text })}`, { signal })).json()
   return body.results
+}
+
+/** The seasons of a series that the search has found. */
+export async function getSeasons(tmdbId: number): Promise<Season[]> {
+  const body: { seasons: Season[] } = await (await request(`/search/series/${tmdbId}/seasons`)).json()
+  return body.seasons
 }
 
 export const searchPosterUrl = (poster: string) => `/api/search/posters/${encodeURIComponent(poster)}`

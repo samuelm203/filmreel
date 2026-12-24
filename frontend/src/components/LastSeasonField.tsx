@@ -10,11 +10,12 @@ type Props = {
   /** What is recorded so far, if anything. It stays possible even if TMDB no longer lists it. */
   recorded?: number | null
   error?: string
+  disabled?: boolean
   onChange: (value: number | null) => void
 }
 
 /** Up to which season of a series the Owner has watched. */
-export function LastSeasonField({ id, seasons, value, recorded, error, onChange }: Props) {
+export function LastSeasonField({ id, seasons, value, recorded, error, disabled, onChange }: Props) {
   const started = startedSeasons(seasons).map(({ number }) => number)
   const numbers = recorded && !started.includes(recorded) ? [...started, recorded] : started
   // Once a season has started, only a Viewing recorded without one may stay so.
@@ -26,6 +27,7 @@ export function LastSeasonField({ id, seasons, value, recorded, error, onChange 
         id={id}
         className="w-full"
         value={value ?? ''}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value) || null)}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
