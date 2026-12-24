@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
 import { posterUrl, type ReelTitle } from '@/lib/api'
+import { displayName } from '@/lib/format'
 
 const colors = ['bg-[#6b2d2a]', 'bg-[#2f5a45]', 'bg-[#34465a]', 'bg-[#7a5220]', 'bg-[#55405c]', 'bg-[#3d3a44]']
 
@@ -12,7 +13,7 @@ function nameSize(name: string) {
 
 const frame = 'aspect-2/3 w-full shadow-[0.5rem_0.75rem_0_rgb(0_0_0/0.38)]'
 
-type PosterProps = ReelTitle & { className?: string }
+type PosterProps = Pick<ReelTitle, 'id' | 'name' | 'hasPoster'> & { className?: string }
 
 /**
  * The Title's own poster, or a drawn one, floating on the pond. It is hidden from screen readers, because the name always
@@ -24,7 +25,7 @@ export function Poster({ id, name, hasPoster, className }: PosterProps) {
     // The pond moves this element, so it must have no transition or transform of its own.
     <div data-pond="raft" className="will-change-transform">
       {!hasPoster || isBroken ? (
-        <DrawnPoster id={id} name={name} className={className} />
+        <DrawnPoster id={id} name={displayName({ name })} className={className} />
       ) : (
         <img
           src={posterUrl(id)}
@@ -39,7 +40,7 @@ export function Poster({ id, name, hasPoster, className }: PosterProps) {
 }
 
 /** Its color depends only on the Title, so it never changes. */
-function DrawnPoster({ id, name, className }: Omit<PosterProps, 'hasPoster'>) {
+function DrawnPoster({ id, name, className }: { id: number; name: string; className?: string }) {
   return (
     <div
       aria-hidden

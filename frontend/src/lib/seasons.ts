@@ -12,10 +12,10 @@ export const startedSeasons = (seasons: Season[]): Season[] =>
   seasons.slice(0, seasons.findLastIndex(({ startsOn }) => isPast(startsOn)) + 1)
 
 /**
- * The last season to suggest when finishing: the latest that has completely aired. If TMDB knows that of none, it is the
- * latest that has started, and null if none has.
+ * The last season to suggest when finishing a Stretch that begins with [first]: the latest that has completely aired. If TMDB
+ * knows that of none, it is the latest that has started, and null if none has.
  */
-export function suggestedSeason(seasons: Season[]): number | null {
-  const started = startedSeasons(seasons)
+export function suggestedSeason(seasons: Season[], first: number): number | null {
+  const started = startedSeasons(seasons).filter(({ number }) => number >= first)
   return (started.findLast(({ completeOn }) => isPast(completeOn)) ?? started.at(-1))?.number ?? null
 }
