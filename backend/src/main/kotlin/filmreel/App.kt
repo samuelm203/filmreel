@@ -33,6 +33,7 @@ fun Application.filmreel(
     val viewings = ViewingStore(database, clock)
     val entries = EntryStore(database, clock)
     val posters = PosterStore(database)
+    val goals = GoalStore(database)
     val refresher = Refresher(titles, tmdb, clock)
     // Ends together with the app.
     launch { RefreshJob(titles, refresher, tmdb, clock, pause).run() }
@@ -48,6 +49,8 @@ fun Application.filmreel(
             login(config, sessions, LoginLimit(clock))
             titles(titles, viewings, posters, tmdb, refresher, sessions, clock)
             viewings(titles, viewings, sessions, clock)
+            statistics(titles, viewings, sessions)
+            goals(goals, titles, viewings, sessions, clock)
             entries(entries, titles, tmdb, sessions, clock)
             posters(titles, posters, sessions)
             titleSearch(titles, tmdb, sessions)

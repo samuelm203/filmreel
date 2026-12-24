@@ -9,6 +9,7 @@ import { CreditsPage } from '@/pages/CreditsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManyTitlesPage } from '@/pages/ManyTitlesPage'
 import { ReelPage } from '@/pages/ReelPage'
+import { StatisticsPage } from '@/pages/StatisticsPage'
 import { TitlePage } from '@/pages/TitlePage'
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/titles/new" element={<AddTitlePage />} />
           <Route path="/titles/new/many" element={<ManyTitlesPage />} />
           <Route path="/titles/:id" element={<TitlePage />} />
+          <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
