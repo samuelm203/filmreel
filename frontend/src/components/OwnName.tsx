@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, renameTitle, type Title } from '@/lib/api'
+import { focusHeading } from '@/lib/heading'
 import { useTitleMutation } from '@/lib/title-mutation'
 
 /**
@@ -35,8 +36,7 @@ export function OwnName({ title }: { title: Title }) {
             )}
           </>
         )}
-        {/* Starts anew when the name was changed elsewhere. */}
-        <NameForm key={title.ownName} title={title} />
+        <NameForm title={title} />
       </div>
     </section>
   )
@@ -53,6 +53,12 @@ function explanation({ gone, ownName, refreshedAt }: Title): string {
 
 function NameForm({ title }: { title: Title }) {
   const [name, setName] = useState(title.ownName ?? '')
+  const [saved, setSaved] = useState(title.ownName)
+  // Saved here or changed elsewhere. The form itself stays, and the focus with it.
+  if (saved !== title.ownName) {
+    setSaved(title.ownName)
+    setName(title.ownName ?? '')
+  }
   const mutation = useTitleMutation(title.id, (next: string | null) => renameTitle(title.id, next))
   const error = mutation.error instanceof ApiError ? mutation.error.fieldErrors.name : undefined
 
@@ -83,11 +89,18 @@ function NameForm({ title }: { title: Title }) {
       )}
       {mutation.isError && !error && <SavingError error={mutation.error} />}
       <div className="mt-1 flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={mutation.isPending}>
+        <Button type="submit" size="sm" busy={mutation.isPending}>
           Save name
         </Button>
         {title.ownName && (
-          <Button size="sm" type="button" variant="outline" disabled={mutation.isPending} onClick={() => mutation.mutate(null)}>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            busy={mutation.isPending}
+            // This button is about to disappear.
+            onClick={() => mutation.mutate(null, { onSuccess: focusHeading })}
+          >
             Remove your name
           </Button>
         )}

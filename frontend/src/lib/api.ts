@@ -106,6 +106,15 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return response
 }
 
+async function removed(path: string): Promise<void> {
+  try {
+    await request(path, { method: 'DELETE' })
+  } catch (error) {
+    // It was removed elsewhere already, which is what we want.
+    if (!(error instanceof ApiError && error.status === 404)) throw error
+  }
+}
+
 function withJson(method: string, body: unknown) {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
@@ -141,7 +150,7 @@ export async function saveEntry(entry: NewEntry, key: string): Promise<{ titleId
   return (await request('/entries', { ...init, headers: { ...init.headers, 'Entry-Key': key } })).json()
 }
 
-export const removeTitle = (id: number) => request(`/titles/${id}`, { method: 'DELETE' })
+export const removeTitle = (id: number) => removed(`/titles/${id}`)
 
 /** Fetches everything about it from TMDB again. The poster may fail without the rest. */
 export const refreshTitle = async (id: number): Promise<{ posterFailed: boolean }> =>
@@ -225,14 +234,7 @@ export const getGoals = async (): Promise<Goals> => (await request('/goals')).js
 export const setGoal = (year: number, kind: Kind, viewings: number | null) =>
   request(`/goals/${year}/${kind}`, withJson('PUT', { viewings }))
 
-export async function removeGoal(year: number, kind: Kind): Promise<void> {
-  try {
-    await request(`/goals/${year}/${kind}`, { method: 'DELETE' })
-  } catch (error) {
-    // It was removed elsewhere already, which is what we want.
-    if (!(error instanceof ApiError && error.status === 404)) throw error
-  }
-}
+export const removeGoal = (year: number, kind: Kind) => removed(`/goals/${year}/${kind}`)
 
 export const searchPosterUrl = (poster: string) => `/api/search/posters/${encodeURIComponent(poster)}`
 

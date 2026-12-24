@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { FinishedOn } from '@/lib/finished-on'
@@ -15,6 +16,15 @@ type Props = {
 }
 
 export function FinishedOnField({ id, value: { text, onlyYear }, error, optional, mayBeYear, disabled, onChange }: Props) {
+  const date = useRef('')
+
+  function changeKind(toYear: boolean) {
+    if (toYear) date.current = text
+    // A year makes no date, but the one from before may still fit.
+    const isSameYear = text !== '' && date.current.startsWith(text)
+    onChange({ text: toYear ? text.slice(0, 4) : isSameYear ? date.current : '', onlyYear: toYear })
+  }
+
   const label = onlyYear ? 'Finished in' : 'Finished on'
   const input = {
     id,
@@ -51,8 +61,7 @@ export function FinishedOnField({ id, value: { text, onlyYear }, error, optional
             type="checkbox"
             checked={onlyYear}
             disabled={disabled}
-            // The year of a date is kept, but a year makes no date.
-            onChange={(event) => onChange({ text: event.target.checked ? text.slice(0, 4) : '', onlyYear: event.target.checked })}
+            onChange={(event) => changeKind(event.target.checked)}
             className="size-6 accent-current"
           />
           I only know the year

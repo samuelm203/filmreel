@@ -4,7 +4,7 @@ import { OwnerPage } from '@/components/OwnerPage'
 import { PageHeading } from '@/components/Page'
 import { TitleSearch } from '@/components/TitleSearch'
 import { Button } from '@/components/ui/button'
-import { addTitle, ApiError } from '@/lib/api'
+import { addTitle, ApiError, type SearchResult } from '@/lib/api'
 import { reelQuery, searchesKey } from '@/lib/queries'
 import { tmdbProblemMessage } from '@/lib/tmdb'
 
@@ -26,13 +26,17 @@ function AddTitle() {
     ])
   const mutation = useMutation({
     mutationFn: addTitle,
-    onSuccess: async ({ id, posterFailed }) => {
-      void refresh()
-      await navigate(`/titles/${id}`, { state: { posterFailed } })
-    },
+    onSuccess: () => void refresh(),
     // It may have been added elsewhere, which the results then say.
     onError: (error) => (isPresent(error) ? refresh() : undefined),
   })
+
+  function add(result: SearchResult) {
+    mutation.mutate(result, {
+      // Not called once the page was left, so nobody is taken away from another one.
+      onSuccess: ({ id, posterFailed }) => navigate(`/titles/${id}`, { state: { posterFailed } }),
+    })
+  }
 
   return (
     <>
@@ -61,8 +65,8 @@ function AddTitle() {
                 <Button
                   size="sm"
                   aria-label={`Add ${result.name}`}
-                  disabled={mutation.isPending}
-                  onClick={() => mutation.mutate(result)}
+                  busy={mutation.isPending}
+                  onClick={() => add(result)}
                 >
                   {isMine && mutation.isPending ? 'Adding…' : 'Add'}
                 </Button>

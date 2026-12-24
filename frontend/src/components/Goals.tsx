@@ -20,8 +20,8 @@ export function ReelGoals() {
       to="/statistics"
       data-pond="calm"
       className="surface-soft group mt-8 grid max-w-xl gap-x-10 gap-y-4 p-4 outline-offset-4 sm:px-5 lg:max-w-5xl lg:auto-cols-fr lg:grid-flow-col"
-      aria-label={`Yearly goals: ${goals.map(goalText).join(', ')}`}
     >
+      <span className="sr-only">Yearly goals:</span>
       {goals.map((goal) => (
         <Progress key={goal.kind} goal={goal} />
       ))}
@@ -173,14 +173,14 @@ function GoalForm({ year, kind, goal, close }: EditableGoalProps & { close: () =
       )}
       {mutation.error && !error && <SavingError error={mutation.error} />}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={mutation.isPending}>
+        <Button type="submit" busy={mutation.isPending}>
           Save goal
         </Button>
-        <Button type="button" variant="outline" disabled={mutation.isPending} onClick={close}>
+        <Button type="button" variant="outline" busy={mutation.isPending} onClick={close}>
           Cancel
         </Button>
         {goal && (
-          <Button type="button" variant="ghost" disabled={mutation.isPending} onClick={() => mutation.mutate('remove')}>
+          <Button type="button" variant="ghost" busy={mutation.isPending} onClick={() => mutation.mutate('remove')}>
             Remove goal
           </Button>
         )}

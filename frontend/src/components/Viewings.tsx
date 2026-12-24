@@ -35,7 +35,7 @@ import { toFinishedOn } from '@/lib/finished-on'
 import { formatDate, formatNumbers, formatSeasons, today } from '@/lib/format'
 import { viewingsQuery } from '@/lib/queries'
 import { startedSeasons, suggestedSeason } from '@/lib/seasons'
-import { useTitleMutation } from '@/lib/title-mutation'
+import { useIsDialogSaving, useTitleMutation } from '@/lib/title-mutation'
 
 /** What the Owner is asked about in the dialog. */
 type Task = DetailsTask | { kind: 'delete'; viewing: Viewing }
@@ -53,6 +53,7 @@ type Dialog = { request: number; task: Task; open: boolean }
 export function Viewings({ title }: { title: Title }) {
   const viewings = useQuery(viewingsQuery(String(title.id)))
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const isSaving = useIsDialogSaving()
   const lastRequest = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -148,7 +149,7 @@ export function Viewings({ title }: { title: Title }) {
           ))}
         </ul>
       )}
-      <AlertDialog open={dialog?.open ?? false} onOpenChange={() => dialog && close(dialog.request)}>
+      <AlertDialog open={dialog?.open ?? false} onOpenChange={() => dialog && !isSaving() && close(dialog.request)}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault()
@@ -242,7 +243,8 @@ function Controls({ viewing, ask, askForCorrection }: ControlsProps) {
       )}
       {/* Of several Stretches, each has its own. */}
       {viewing.stretches.length === 1 && <EditButton open={() => askForCorrection(viewing.id, 1)} />}
-      <Button size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
+      {/* Two buttons, so that the focus does not stay on Delete after giving up. */}
+      <Button key={viewing.status} size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
         {inProgress ? 'Give up' : 'Delete'}
       </Button>
     </div>
@@ -361,7 +363,7 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
       <AlertDialogHeader>
         <AlertDialogTitle>{heading(title, task)}</AlertDialogTitle>
         <AlertDialogDescription>{description(title, task)}</AlertDialogDescription>
@@ -416,8 +418,8 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
       )}
       {mutation.isError && Object.keys(errors).length === 0 && <SavingError error={mutation.error} />}
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <Button type="submit" disabled={mutation.isPending}>
+        <AlertDialogCancel aria-disabled={mutation.isPending}>Cancel</AlertDialogCancel>
+        <Button type="submit" busy={mutation.isPending}>
           {submitLabels[task.kind]}
         </Button>
       </AlertDialogFooter>
@@ -448,8 +450,8 @@ function DeleteViewing({ titleId, viewing, close }: { titleId: number; viewing: 
         {mutation.isError && <SavingError error={mutation.error} />}
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel>{previous ? 'Keep going on' : 'Keep viewing'}</AlertDialogCancel>
-        <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+        <AlertDialogCancel aria-disabled={mutation.isPending}>{previous ? 'Keep going on' : 'Keep viewing'}</AlertDialogCancel>
+        <Button busy={mutation.isPending} onClick={() => mutation.mutate()}>
           {inProgress ? 'Give up' : 'Delete viewing'}
         </Button>
       </AlertDialogFooter>

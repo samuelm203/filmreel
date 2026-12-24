@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ApiError, goOn } from '@/lib/api'
 import { formatNumbers, today } from '@/lib/format'
-import { useTitleMutation } from '@/lib/title-mutation'
+import { useIsDialogSaving, useTitleMutation } from '@/lib/title-mutation'
 
 type Props = {
   titleId: number
@@ -29,9 +29,10 @@ type Props = {
 /** Lets the Owner go on with the latest finished Viewing of a series that has a New Season. */
 export function GoOn({ titleId, name, newSeasons, size, fallback }: Props) {
   const [open, setOpen] = useState(false)
+  const isSaving = useIsDialogSaving()
   const button = useRef<HTMLButtonElement>(null)
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={(next) => !isSaving() && setOpen(next)}>
       <AlertDialogTrigger asChild>
         <Button ref={button} size={size} aria-label={`Go on with ${name}`}>
           Go on
@@ -61,7 +62,7 @@ function GoOnForm({ titleId, newSeasons, close }: Pick<Props, 'titleId' | 'newSe
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
       <AlertDialogHeader>
         <AlertDialogTitle>Go on with {formatNumbers(newSeasons)}</AlertDialogTitle>
         <AlertDialogDescription>
@@ -81,8 +82,8 @@ function GoOnForm({ titleId, newSeasons, close }: Pick<Props, 'titleId' | 'newSe
       />
       {mutation.isError && !error && <SavingError error={mutation.error} />}
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <Button type="submit" disabled={mutation.isPending}>
+        <AlertDialogCancel aria-disabled={mutation.isPending}>Cancel</AlertDialogCancel>
+        <Button type="submit" busy={mutation.isPending}>
           Go on
         </Button>
       </AlertDialogFooter>

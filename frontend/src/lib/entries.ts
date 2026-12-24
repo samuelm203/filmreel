@@ -139,3 +139,36 @@ export const changeEntry = (key: string, changes: Partial<Entry>) =>
 export const removeEntry = (key: string) => store(entries.filter((entry) => entry.key !== key))
 
 export const discardEntries = () => store([])
+
+/** How saving the list goes. It goes on when the page is left, so it is kept here. */
+export type Saving = {
+  /** Which entry is being saved, such as Saving 2 of 5; null if none is. */
+  progress: string | null
+  /** What happened last. */
+  message: string
+  /** What went wrong with the list as a whole. */
+  problem: string | null
+}
+
+const nothing: Saving = { progress: null, message: '', problem: null }
+let saving = nothing
+
+export const currentSaving = () => saving
+
+export const useSaving = () => useSyncExternalStore(subscribe, currentSaving)
+
+export function changeSaving(changes: Partial<Saving>) {
+  saving = { ...saving, ...changes }
+  for (const listener of listeners) listener()
+}
+
+/** Forgets what happened last once it was seen. */
+export function forgetOutcome() {
+  if (saving.progress === null) changeSaving(nothing)
+}
+
+/** Forgets that the Titles which are not on the reel any more were on it. */
+export function forgetRemoved(onReel: Set<number>) {
+  const isRemoved = ({ titleId, isUnsure }: Entry) => titleId !== null && !isUnsure && !onReel.has(titleId)
+  if (entries.some(isRemoved)) store(entries.map((entry) => (isRemoved(entry) ? { ...entry, titleId: null, errors: {} } : entry)))
+}

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Viewings } from '@/components/Viewings'
 import { ApiError, refreshTitle, removeTitle, type Season, type Title } from '@/lib/api'
 import { displayName, formatDate, formatKind, formatMinutes, formatNumbers } from '@/lib/format'
+import { useHeading } from '@/lib/heading'
 import { isNotFound, isUnauthorized, reelQuery, searchesKey, titleQuery } from '@/lib/queries'
 import { useTitleMutation } from '@/lib/title-mutation'
 import { tmdbProblemMessage } from '@/lib/tmdb'
@@ -72,6 +73,7 @@ function TitleNotice({ error, retry }: { error: Error; retry: () => void }) {
 
 function TitleView({ title }: { title: Title }) {
   const { state } = useLocation()
+  const heading = useHeading(displayName(title))
   const viewings = useRef<HTMLDivElement>(null)
   const refreshing = useTitleMutation(title.id, () => refreshTitle(title.id))
   return (
@@ -81,7 +83,7 @@ function TitleView({ title }: { title: Title }) {
           <Poster id={title.id} name={title.name} hasPoster={title.hasPoster} />
         </div>
         <div data-pond="calm" className="on-water min-w-0">
-          <h1 className="text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance wrap-anywhere sm:text-[clamp(3.5rem,8.4vw,8rem)]">
+          <h1 ref={heading} tabIndex={-1} className="outline-none text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance wrap-anywhere sm:text-[clamp(3.5rem,8.4vw,8rem)]">
             {displayName(title)}
           </h1>
           <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
@@ -153,11 +155,11 @@ function Seasons({ seasons }: { seasons: Season[] }) {
       {seasons.length === 0 ? (
         <p className="mt-5">TMDB lists no seasons yet.</p>
       ) : (
-        <ul className="mt-5 grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1.5 sm:gap-x-6">
+        <ul className="mt-5 grid gap-y-1.5">
           {seasons.map(({ number, startsOn, episodes }) => (
-            <li key={number} className="col-span-3 grid grid-cols-subgrid">
-              <span>Season {number}</span>
-              <span>{startsOn?.slice(0, 4)}</span>
+            <li key={number} className="flex flex-wrap gap-x-4 sm:gap-x-6">
+              <span className="min-w-20">Season {number}</span>
+              <span className="min-w-9">{startsOn?.slice(0, 4)}</span>
               <span>{episodes === 1 ? '1 episode' : `${episodes} episodes`}</span>
             </li>
           ))}
@@ -182,15 +184,24 @@ function RemoveButton({ title }: { title: Title }) {
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: searchesKey })
       await queryClient.invalidateQueries({ queryKey: reelQuery.queryKey })
-      await navigate('/', { replace: true })
-      queryClient.removeQueries({ queryKey: titleQuery(String(title.id)).queryKey })
     },
   })
+
+  const remove = () =>
+    mutation.mutate(undefined, {
+      // Not called once the page was left.
+      onSuccess: async () => {
+        await navigate('/', { replace: true })
+        queryClient.removeQueries({ queryKey: titleQuery(String(title.id)).queryKey })
+      },
+    })
 
   return (
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
+        // It stays open while removing, or nobody would learn that it failed.
+        if (mutation.isPending) return
         setOpen(next)
         mutation.reset()
       }}
@@ -211,8 +222,8 @@ function RemoveButton({ title }: { title: Title }) {
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep title</AlertDialogCancel>
-          <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+          <AlertDialogCancel aria-disabled={mutation.isPending}>Keep title</AlertDialogCancel>
+          <Button busy={mutation.isPending} onClick={remove}>
             Remove title
           </Button>
         </AlertDialogFooter>

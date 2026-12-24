@@ -51,7 +51,7 @@ export function LoginPage() {
             </p>
           )}
         </div>
-        <Button type="submit" disabled={mutation.isPending} className="justify-self-start">
+        <Button type="submit" busy={mutation.isPending} className="justify-self-start">
           Log in
         </Button>
       </form>

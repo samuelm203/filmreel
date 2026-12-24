@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { FinishedOnField } from '@/components/FinishedOnField'
 import { LastSeasonField } from '@/components/LastSeasonField'
@@ -12,12 +12,17 @@ import { ApiError, getSeasons, saveEntry, type FieldErrors, type SearchResult } 
 import {
   addEntry,
   changeEntry,
+  changeSaving,
   currentEntries,
+  currentSaving,
+  forgetOutcome,
+  forgetRemoved,
   isAlready,
   isSameTitle,
   removeEntry,
   toEntry,
   useEntries,
+  useSaving,
   type Entry,
 } from '@/lib/entries'
 import { formatKind } from '@/lib/format'
@@ -36,18 +41,35 @@ export function ManyTitlesPage() {
 
 function ManyTitles() {
   const entries = useEntries()
-  const [message, setMessage] = useState('')
+  const { progress, message, problem } = useSaving()
+  const queryClient = useQueryClient()
   // Each choice starts the search anew, with the focus on it.
   const [searches, setSearches] = useState(0)
   const list = useRef<HTMLFormElement>(null)
-  const { save, saving, problem, forgetProblem } = useSaveEntries(setMessage)
+  const outcome = useRef<HTMLDivElement>(null)
+  const isEmpty = entries.length === 0
+
+  // Visitors are not told the status, so with one this is the whole reel.
+  const reel = useQuery(reelQuery)
+  const onReel = reel.isSuccess && !reel.isFetching && progress === null ? reel.data : null
+  useEffect(() => {
+    if (onReel?.every(({ status }) => status)) forgetRemoved(new Set(onReel.map(({ id }) => id)))
+  }, [onReel])
+
+  useEffect(() => forgetOutcome, [])
+
+  // The list took the focus away with it.
+  useEffect(() => {
+    if (isEmpty && document.activeElement === document.body) outcome.current?.focus()
+  }, [isEmpty])
+
+  const focusSave = () => list.current?.querySelector<HTMLElement>('[type=submit]')?.focus()
 
   function choose(result: SearchResult) {
     const entry = toEntry(result)
     addEntry(entry)
     setSearches(searches + 1)
-    forgetProblem()
-    setMessage(`“${result.name}” is on your list.`)
+    changeSaving({ message: `“${result.name}” is on your list.`, ...(progress === null && { problem: null }) })
     if (entry.kind === 'series') void loadSeasons(entry)
   }
 
@@ -58,7 +80,9 @@ function ManyTitles() {
       const input = list.current?.elements.namedItem(finishedId(key))
       return input instanceof HTMLInputElement && input.validity.badInput
     })
-    save(incomplete.map(({ key }) => key))
+    // The fields are disabled while saving, so the focus must not stay in one.
+    focusSave()
+    void saveEntries(incomplete.map(({ key }) => key), queryClient)
   }
 
   return (
@@ -72,11 +96,11 @@ function ManyTitles() {
             </Button>
           )}
         </TitleSearch>
-        <div data-pond="calm" className="on-water mt-7 w-max max-w-full">
+        <div ref={outcome} tabIndex={-1} data-pond="calm" className="on-water mt-7 w-max max-w-full outline-none">
           <p role="status" className="wrap-anywhere">
-            {message || (entries.length === 0 && 'Search for series and films, and they are collected here until you save them.')}
+            {message || (isEmpty && 'Search for series and films, and they are collected here until you save them.')}
           </p>
-          {entries.length === 0 && message && (
+          {isEmpty && message && (
             <p className="mt-2">
               <Link to="/" className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">
                 Look at the reel
@@ -84,7 +108,7 @@ function ManyTitles() {
             </p>
           )}
         </div>
-        {entries.length > 0 && (
+        {!isEmpty && (
           <form ref={list} onSubmit={submit} noValidate data-pond="calm" className="surface-pale mt-7 p-5 sm:p-7">
             <h2 className="text-5xl">Your list</h2>
             <p className="mt-3">Titles without a date or year become want to watch.</p>
@@ -94,11 +118,11 @@ function ManyTitles() {
                   key={entry.key}
                   entry={entry}
                   already={isAlready(entry, entries)}
-                  isSaving={saving !== null}
+                  isSaving={progress !== null}
                   onRemove={() => {
                     removeEntry(entry.key)
-                    setMessage(`“${entry.name}” is off your list.`)
-                    list.current?.querySelector<HTMLElement>('[type=submit]')?.focus()
+                    changeSaving({ message: `“${entry.name}” is off your list.` })
+                    focusSave()
                   }}
                 />
               ))}
@@ -109,8 +133,8 @@ function ManyTitles() {
                   {problem}
                 </p>
               )}
-              <Button type="submit" disabled={saving !== null || entries.some(isLoading)}>
-                {saving ?? 'Save the list'}
+              <Button type="submit" busy={progress !== null || entries.some(isLoading)}>
+                {progress ?? 'Save the list'}
               </Button>
             </div>
           </form>
@@ -236,45 +260,33 @@ function EntryRow({ entry, already, isSaving, onRemove }: EntryRowProps) {
 }
 
 /** Saves entries one after another, oldest first. What was saved leaves the list, and the rest stays with what went wrong. */
-function useSaveEntries(report: (message: string) => void) {
-  const queryClient = useQueryClient()
-  const [saving, setSaving] = useState<string | null>(null)
-  const mutation = useMutation({
-    mutationFn: async (incomplete: string[]) => {
-      const keys = currentEntries().map(({ key }) => key).reverse()
-      const saved = { titles: 0, viewings: 0, withoutPoster: 0 }
-      let left = 0
-      report('')
-      try {
-        for (const [index, key] of keys.entries()) {
-          setSaving(`Saving ${index + 1} of ${keys.length}`)
-          // It may have changed because of an earlier one, or be gone after logging out in another tab.
-          const entry = currentEntries().find((candidate) => candidate.key === key)
-          if (!entry) continue
-          const obstacle = incomplete.includes(key) ? incompleteDate : obstacleOf(entry)
-          if (obstacle) {
-            changeEntry(key, { problem: null, errors: obstacle })
-            left++
-          } else if (await saveOne(entry, saved)) removeEntry(key)
-          else left++
-        }
-      } finally {
-        setSaving(null)
-        if (saved.titles + saved.viewings > 0) report(savedMessage(saved))
-        void queryClient.invalidateQueries({ queryKey: reelQuery.queryKey })
-        void queryClient.invalidateQueries({ queryKey: searchesKey })
-        void queryClient.invalidateQueries({ queryKey: ['title'] })
+async function saveEntries(incomplete: string[], queryClient: QueryClient) {
+  if (currentSaving().progress !== null) return
+  const keys = currentEntries().map(({ key }) => key).reverse()
+  const saved = { titles: 0, viewings: 0, withoutPoster: 0 }
+  let problem: string | null = null
+  changeSaving({ message: '', problem: null })
+  try {
+    for (const [index, key] of keys.entries()) {
+      changeSaving({ progress: `Saving ${index + 1} of ${keys.length}` })
+      // It may have changed because of an earlier one, or be gone after logging out in another tab.
+      const entry = currentEntries().find((candidate) => candidate.key === key)
+      if (!entry) continue
+      const obstacle = incomplete.includes(key) ? incompleteDate : obstacleOf(entry)
+      if (obstacle) changeEntry(key, { problem: null, errors: obstacle })
+      else if (await saveOne(entry, saved)) {
+        removeEntry(key)
+        continue
       }
-      if (left > 0) throw new Error('Some entries are left.')
-    },
-  })
-  return {
-    save: (incomplete: string[]) => !mutation.isPending && mutation.mutate(incomplete),
-    /** What to say while it is saving. */
-    saving,
-    problem: mutation.isError ? generalProblem(mutation.error) : null,
-    forgetProblem: () => !mutation.isPending && mutation.reset(),
+      problem = 'Some titles could not be saved. They are still on your list.'
+    }
+  } catch (error) {
+    problem = generalProblem(error)
   }
+  void queryClient.invalidateQueries({ queryKey: reelQuery.queryKey })
+  void queryClient.invalidateQueries({ queryKey: searchesKey })
+  void queryClient.invalidateQueries({ queryKey: ['title'] })
+  changeSaving({ progress: null, problem, ...(saved.titles + saved.viewings > 0 && { message: savedMessage(saved) }) })
 }
 
 type Saved = { titles: number; viewings: number; withoutPoster: number }
@@ -364,9 +376,8 @@ function whatWentWrong(error: ApiError, isFinished: boolean): Partial<Entry> {
   return { problem: tmdbProblemMessage(error) ?? 'Saving failed. Try again.' }
 }
 
-function generalProblem(error: Error): string {
+/** What went wrong when no other entry could be saved either. */
+function generalProblem(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return 'Your session has ended. Log in again in another tab, then save.'
-  if (error instanceof ApiError && error.problem) return tmdbProblemMessage(error)!
-  if (error instanceof ApiError || error instanceof TypeError) return 'Saving failed. Check your connection and try again.'
-  return 'Some titles could not be saved. They are still on your list.'
+  return (error instanceof ApiError && tmdbProblemMessage(error)) || 'Saving failed. Check your connection and try again.'
 }

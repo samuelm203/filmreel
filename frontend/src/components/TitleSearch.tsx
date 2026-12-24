@@ -22,9 +22,15 @@ export function TitleSearch({ children }: { children: (result: SearchResult) => 
   // Marking what has been added loads the results again, but they stay as they are meanwhile.
   const isSearching = search.isFetching && !search.data
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const next = text.trim()
+    if (!next) {
+      // The browser then says that the field is required, as for an empty one.
+      flushSync(() => setText(''))
+      event.currentTarget.reportValidity()
+      return
+    }
     if (next === searched && search.isError) search.refetch()
     setSearched(next)
     setShown(PAGE)
@@ -38,19 +44,20 @@ export function TitleSearch({ children }: { children: (result: SearchResult) => 
 
   return (
     <section aria-label="Search TMDB" data-pond="calm" className="surface-soft mt-10 p-5 sm:p-7">
-      <form role="search" onSubmit={submit} className="grid gap-2">
+      <form role="search" onSubmit={submit} className="grid grid-cols-1 gap-2">
         <Label htmlFor="title-search">Name of a series or film</Label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
             id="title-search"
             type="search"
             required
             autoFocus
             maxLength={200}
+            className="w-auto flex-[1_1_7rem]"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <Button type="submit" disabled={isSearching}>
+          <Button type="submit" busy={isSearching}>
             Search
           </Button>
         </div>
