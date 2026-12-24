@@ -25,6 +25,7 @@ fun Application.filmreel(
     val database = openDatabase(config.database)
     val sessions = Sessions(database, clock)
     val titles = TitleStore(database)
+    val viewings = ViewingStore(database, clock)
     val posters = PosterStore(database)
 
     install(ContentNegotiation) { json() }
@@ -36,7 +37,8 @@ fun Application.filmreel(
         route("/api") {
             install(ownerWrites(sessions))
             login(config, sessions, LoginLimit(clock))
-            titles(titles, posters, tmdb, sessions, clock)
+            titles(titles, viewings, posters, tmdb, sessions, clock)
+            viewings(titles, viewings, sessions, clock)
             posters(posters)
             titleSearch(titles, tmdb, sessions)
             // Without this, the frontend below would answer unknown API paths.

@@ -27,7 +27,7 @@ private const val DUNE = """{"id":438631,"title":"Dune","original_title":"Dune: 
 private fun dune(poster: Answer = image(JPEG)) = FakeTmdb("/3/movie/438631" to answer(DUNE), "/t/p/w500/dune.jpg" to poster)
 
 /** The rows a query finds, with their columns joined. */
-private fun rows(file: String, query: String): List<String> = DriverManager.getConnection("jdbc:sqlite:$file").use { connection ->
+fun rows(file: String, query: String): List<String> = DriverManager.getConnection("jdbc:sqlite:$file").use { connection ->
     val rows = connection.createStatement().executeQuery(query)
     generateSequence { if (rows.next()) (1..rows.metaData.columnCount).joinToString(" ") { rows.getString(it) ?: "-" } else null }.toList()
 }
@@ -45,7 +45,7 @@ class TitleTest {
 
             assertEquals(
                 Json.parseToJsonElement(
-                    """{"id":${added.id()},"kind":"film","name":"Dune","year":2021,"status":"Released","goesOn":null,
+                    """{"id":${added.id()},"kind":"film","name":"Dune","year":2021,"status":"want-to-watch","tmdbStatus":"Released","goesOn":null,
                         "runtime":155,"hasPoster":true,"seasons":[]}""",
                 ),
                 owner.get("/api/titles/${added.id()}").json(),
@@ -75,8 +75,9 @@ class TitleTest {
 
             assertEquals(
                 Json.parseToJsonElement(
-                    """{"id":$id,"kind":"series","name":"Breaking Bad","year":2001,"status":"Returning Series","goesOn":true,"runtime":null,
-                        "hasPoster":false,"seasons":[{"number":1,"airDate":"2001-01-01","episodes":4},{"number":2,"airDate":"2002-01-01","episodes":0}]}""",
+                    """{"id":$id,"kind":"series","name":"Breaking Bad","year":2001,"status":"want-to-watch","tmdbStatus":"Returning Series","goesOn":true,"runtime":null,
+                        "hasPoster":false,"seasons":[{"number":1,"startsOn":"2001-01-01","completeOn":null,"episodes":4},
+                        {"number":2,"startsOn":"2002-01-01","completeOn":null,"episodes":0}]}""",
                 ),
                 owner.get("/api/titles/$id").json(),
             )

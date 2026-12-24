@@ -64,11 +64,7 @@ class TitleStore(private val database: Database) {
         TitleRows.select(TitleRows.id, TitleRows.kind, TitleRows.tmdbId).associate { it.tmdbId() to it[TitleRows.id] }
     }
 
-    suspend fun find(id: Long): Title? = database.query {
-        TitleRows.selectAll().where { TitleRows.id eq id }.singleOrNull()?.let { row ->
-            Title(id, row.tmdbId(), row.toDetails(seasonsOf(id)))
-        }
-    }
+    suspend fun find(id: Long): Title? = database.query { titleWithId(id) }
 
     suspend fun add(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): AddResult = database.query {
         // Transactions wait for each other, so no other request can add the Title after this check.
@@ -91,6 +87,11 @@ class TitleStore(private val database: Database) {
 
     /** Removes a Title with everything that belongs to it. Returns whether there was one. */
     suspend fun remove(id: Long): Boolean = database.query { TitleRows.deleteWhere { TitleRows.id eq id } > 0 }
+}
+
+/** For use inside another store's transaction. */
+fun titleWithId(id: Long): Title? = TitleRows.selectAll().where { TitleRows.id eq id }.singleOrNull()?.let { row ->
+    Title(id, row.tmdbId(), row.toDetails(seasonsOf(id)))
 }
 
 private fun seasonsOf(titleId: Long): List<Season> {
