@@ -27,7 +27,10 @@ data class FinishDate private constructor(val year: Int, val day: LocalDate?) : 
 
         /** What is wrong with an entered text, or null if it is a date or a year. */
         fun problem(text: String?, clock: Clock): String? = when {
-            text == null || !onlyYear.matches(text) -> dateProblem(text, clock)
+            text == null -> "Enter a date, or only a year."
+            // Every date has a dash.
+            '-' !in text && !onlyYear.matches(text) -> "Enter a year with four digits."
+            !onlyYear.matches(text) -> dateProblem(text, clock)
             text.toInt() < EARLIEST_DATE.year -> "Enter a year from ${EARLIEST_DATE.year} or later."
             text.toInt() > latestDate(clock).year -> "This year is in the future."
             else -> null

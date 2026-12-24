@@ -196,6 +196,17 @@ class ViewingTest {
     }
 
     @Test
+    fun `a finish that is no date says what is missing`() = filmreelTest(tmdb = fake().tmdb()) {
+        val owner = client.owner()
+        val film = client.film()
+        suspend fun problem(body: String) = owner.record(film, body).json().getValue("errors").jsonObject.getValue("finishedOn").jsonPrimitive.content
+
+        assertEquals("Enter a date, or only a year.", problem("{}"))
+        assertEquals("Enter a year with four digits.", problem("""{"finishedOn":"19"}"""))
+        assertEquals("Enter a valid date.", problem("""{"finishedOn":"2019-02-30"}"""))
+    }
+
+    @Test
     fun `tomorrow is accepted, because the Owner's day may be ahead of the server's`() = filmreelTest(tmdb = fake().tmdb()) {
         assertEquals(HttpStatusCode.Created, client.owner().start(client.film(), "2026-01-02").status)
     }
