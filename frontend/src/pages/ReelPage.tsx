@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Notice, Page } from '@/components/Page'
+import { Poster } from '@/components/Poster'
 import { Button } from '@/components/ui/button'
 import type { ReelTitle } from '@/lib/api'
 import { reelQuery, useIsOwner } from '@/lib/queries'
@@ -26,20 +27,35 @@ function Titles({ titles }: { titles: ReelTitle[] }) {
   const isOwner = useIsOwner()
   if (titles.length === 0) return <EmptyReel />
   return (
-    <ul data-pond="calm" className="on-water mt-20 grid w-max max-w-full gap-2">
-      {titles.map(({ id, name }) => (
-        <li key={id} className="pixel-text wrap-anywhere">
+    <ul className="mt-[clamp(3rem,6vw,5.5rem)] grid grid-cols-2 gap-x-[clamp(1.75rem,6.5vw,7rem)] gap-y-[clamp(3rem,6vw,6rem)] min-[560px]:grid-cols-3 min-[1000px]:grid-cols-4 min-[1600px]:grid-cols-5 min-[2100px]:grid-cols-6">
+      {titles.map((title) => (
+        // Koi may pass below a Title.
+        <li key={title.id} data-pond="name" className="min-w-0 even:translate-y-[clamp(1.25rem,3vw,2.75rem)]">
           {/* Only the Owner can open a Title. */}
           {isOwner ? (
-            <Link to={`/titles/${id}`} className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:decoration-4">
-              {name}
+            <Link to={`/titles/${title.id}`} className="group block outline-offset-8">
+              <Tile title={title} />
             </Link>
           ) : (
-            name
+            <Tile title={title} />
           )}
         </li>
       ))}
     </ul>
+  )
+}
+
+function Tile({ title }: { title: ReelTitle }) {
+  return (
+    <>
+      <Poster {...title} className="transition-transform duration-300 group-hover:-translate-y-1.5 motion-reduce:transition-none" />
+      {/* Koi swim below this as well, so it covers the water. */}
+      <div className="surface-deep mt-5 -ml-2 grid w-fit max-w-[calc(100%+0.5rem)] gap-1.5 px-2 py-1.5">
+        <h2 className="line-clamp-3 text-[clamp(1.75rem,2.4vw,2.4rem)] leading-[0.95] wrap-anywhere group-hover:underline">
+          {title.name}
+        </h2>
+      </div>
+    </>
   )
 }
 

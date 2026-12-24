@@ -54,10 +54,10 @@ sealed interface AddResult {
 }
 
 class TitleStore(private val database: Database) {
-    /** The names of all Titles, in alphabetical order. The order in which they were added is nobody's business. */
+    /** The names of all Titles in the order of the reel, which does not tell when they were added. */
     suspend fun names(): List<Pair<Long, String>> = database.query {
         TitleRows.select(TitleRows.id, TitleRows.name).map { it[TitleRows.id] to it[TitleRows.name] }
-    }.sortedBy { (_, name) -> name.lowercase() }
+    }.sortedWith(compareBy<Pair<Long, String>, String>(reelOrder()) { (_, name) -> name }.thenBy { (id) -> id })
 
     /** The Titles on the reel by what identifies them at TMDB. */
     suspend fun ids(): Map<TmdbId, Long> = database.query {
