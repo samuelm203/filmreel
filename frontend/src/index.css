@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/handjet';
+@import '@fontsource-variable/martian-mono/standard.css';
+
+@theme inline {
+  --font-heading: 'Handjet Variable', ui-monospace, monospace;
+  --font-sans: 'Martian Mono Variable', ui-monospace, monospace;
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-soft: var(--soft);
+  --color-on-soft: var(--on-soft);
+  --color-vivid: var(--vivid);
+  --color-on-vivid: var(--on-vivid);
+  --color-pale: var(--pale);
+  --color-on-pale: var(--on-pale);
+}
+
+/*
+ * The colour schemes of samuelming.ch. Each has four surfaces, from the deep water to the pale footer, and for each of
+ * them the colour of what stands on it.
+ */
+:root,
+[data-scheme='blue'] {
+  --deep: light-dark(#0b2a5c, #05122b);
+  --on-deep: light-dark(#cfe2ff, #a3c4f5);
+  --soft: light-dark(#b9d4f7, #143f80);
+  --on-soft: light-dark(#0b2a5c, #e0ecff);
+  --vivid: light-dark(#f58a3c, #e57a2e);
+  --on-vivid: light-dark(#2a1000, #1f0b00);
+  --pale: light-dark(#eff5fe, #0a2048);
+  --on-pale: light-dark(#0b2a5c, #cbddf8);
+}
+
+[data-scheme='burgundy'] {
+  --deep: light-dark(#5c0f2b, #24050f);
+  --on-deep: light-dark(#f8d3db, #f0a9b9);
+  --soft: light-dark(#f3bfca, #6d1534);
+  --on-soft: light-dark(#5c0f2b, #fbe0e6);
+  --vivid: light-dark(#e5607c, #d9546f);
+  --on-vivid: light-dark(#26040f, #1c030b);
+  --pale: light-dark(#fdf1f3, #3a0a1c);
+  --on-pale: light-dark(#5c0f2b, #f6cdd6);
+}
+
+[data-scheme='green'] {
+  --deep: light-dark(#12402c, #061c12);
+  --on-deep: light-dark(#d3ecd9, #a5d4b2);
+  --soft: light-dark(#bcdcc3, #1b5239);
+  --on-soft: light-dark(#12402c, #def2e3);
+  --vivid: light-dark(#56ae6c, #4a9f60);
+  --on-vivid: light-dark(#04200f, #03170a);
+  --pale: light-dark(#f0f8f1, #0c2e1e);
+  --on-pale: light-dark(#12402c, #cde8d4);
+}
+
+[data-scheme='rust'] {
+  --deep: light-dark(#6b2a0c, #260e03);
+  --on-deep: light-dark(#fddcc4, #f3b48c);
+  --soft: light-dark(#f9c7a3, #7a3412);
+  --on-soft: light-dark(#6b2a0c, #fde5d3);
+  --vivid: light-dark(#8cc7ec, #78b6dd);
+  --on-vivid: light-dark(#06202f, #041824);
+  --pale: light-dark(#fef4ec, #3d1907);
+  --on-pale: light-dark(#6b2a0c, #f8d3ba);
+}
+
+/* Large areas in one colour with text on it. */
+@utility surface-deep {
+  --surface: var(--deep);
+  @apply bg-deep text-on-deep;
+}
+@utility surface-soft {
+  --surface: var(--soft);
+  @apply bg-soft text-on-soft;
+}
+@utility surface-pale {
+  --surface: var(--pale);
+  @apply bg-pale text-on-pale;
+}
+@utility surface-vivid {
+  --surface: var(--vivid);
+  @apply bg-vivid text-on-vivid;
+}
+
+/* Text on the water, kept apart from what swims past it. */
+@utility on-water {
+  text-shadow:
+    3px 0 var(--deep),
+    -3px 0 var(--deep),
+    0 3px var(--deep),
+    0 -3px var(--deep),
+    2px 2px var(--deep),
+    -2px -2px var(--deep),
+    2px -2px var(--deep),
+    -2px 2px var(--deep);
+}
+
+/* What went wrong. It has no colour of its own, because none is legible on every surface of every scheme. */
+@utility problem {
+  @apply text-sm font-semibold;
+  &::before {
+    @apply mr-2 inline-block bg-current px-1.5 font-extrabold;
+    content: '!' / '';
+    /* The mark is cut out of a block in the colour of the text. */
+    -webkit-text-fill-color: var(--surface);
+  }
+}
+
+/* Links and other short words in the pixel font. */
+@utility pixel-text {
+  @apply font-heading text-2xl leading-tight font-semibold;
+}
+
+@layer base {
+  * {
+    border-color: currentColor;
+    outline-color: currentColor;
+  }
+  :root {
+    color-scheme: light dark;
+  }
+  /* Everything is shown in lower case, whatever is stored. Only what is being typed keeps its case. */
+  body {
+    @apply surface-deep font-sans text-[0.9375rem] leading-normal lowercase;
+    font-weight: 380;
+    font-stretch: 87%;
+    overflow-x: clip;
+  }
+  button,
+  select {
+    text-transform: inherit;
+  }
+  input,
+  textarea {
+    text-transform: none;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading leading-[0.9] font-bold;
+  }
+  :focus-visible {
+    outline: 3px solid;
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+}
