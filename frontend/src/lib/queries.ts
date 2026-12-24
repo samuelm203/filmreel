@@ -1,6 +1,31 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { getSession } from '@/lib/api'
+import { ApiError, getReel, getSession, getTitle, searchTitles } from '@/lib/api'
+
+/** Tries once more, unless the server has understood the request and refused it. */
+const retry = (failures: number, error: Error) => failures < 1 && !(error instanceof ApiError && error.status < 500)
+
+export const reelQuery = queryOptions({ queryKey: ['reel'], queryFn: getReel })
 
 export const sessionQuery = queryOptions({ queryKey: ['session'], queryFn: getSession })
+
+export const titleQuery = (id: string) => queryOptions({ queryKey: ['title', id], queryFn: () => getTitle(id), retry })
+
+/** The key of every search. They say what is on the reel, so they are out of date once that changes. */
+export const searchesKey = ['search']
+
+/** What TMDB knows about a name. */
+export const searchQuery = (text: string) =>
+  queryOptions({
+    queryKey: [...searchesKey, text],
+    queryFn: ({ signal }) => searchTitles(text, signal),
+    enabled: text !== '',
+    // The answer already says what is wrong with TMDB.
+    retry: false,
+    staleTime: Infinity,
+  })
+
+export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
+
+export const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
 
 export const useIsOwner = () => useQuery(sessionQuery).data?.owner ?? false

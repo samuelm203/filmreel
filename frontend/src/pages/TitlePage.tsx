@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { OwnerPage } from '@/components/OwnerPage'
+import { Notice } from '@/components/Page'
+import { Poster } from '@/components/Poster'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { ApiError, removeTitle, type Season, type Title } from '@/lib/api'
+import { formatKind, formatMinutes } from '@/lib/format'
+import { isNotFound, isUnauthorized, reelQuery, searchesKey, titleQuery } from '@/lib/queries'
+
+export function TitlePage() {
+  const { id = '' } = useParams()
+  return (
+    <OwnerPage>
+      <LoadedTitle id={id} />
+    </OwnerPage>
+  )
+}
+
+function LoadedTitle({ id }: { id: string }) {
+  const title = useQuery(titleQuery(id))
+  // A Title removed elsewhere may still be cached.
+  if (title.data && !isNotFound(title.error)) return <TitleView key={title.data.id} title={title.data} />
+  return title.isError && <TitleNotice error={title.error} retry={() => title.refetch()} />
+}
+
+function TitleNotice({ error, retry }: { error: Error; retry: () => void }) {
+  if (isNotFound(error)) {
+    return (
+      <Notice title="This title is not on the reel">
+        <Button variant="outline" asChild>
+          <Link to="/">Back to the reel</Link>
+        </Button>
+      </Notice>
+    )
+  }
+  if (isUnauthorized(error)) {
+    return (
+      <Notice title="Your session has ended">
+        <Button variant="outline" asChild>
+          <Link to="/login">Log in</Link>
+        </Button>
+      </Notice>
+    )
+  }
+  return (
+    <Notice title="The title could not be loaded">
+      <Button variant="outline" onClick={retry}>
+        Try again
+      </Button>
+    </Notice>
+  )
+}
+
+function TitleView({ title }: { title: Title }) {
+  const { state } = useLocation()
+  return (
+    <article>
+      <div className="mt-8 grid items-end gap-x-[clamp(1.5rem,5vw,5rem)] gap-y-8 sm:grid-cols-[minmax(8rem,17.5rem)_1fr]">
+        <div data-pond="name" className="w-40 sm:w-full">
+          <Poster id={title.id} name={title.name} hasPoster={title.hasPoster} />
+        </div>
+        <div data-pond="calm" className="on-water min-w-0">
+          <h1 className="text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance wrap-anywhere sm:text-[clamp(3.5rem,8.4vw,8rem)]">
+            {title.name}
+          </h1>
+          <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
+          {title.runtime && <p className="mt-1">{formatMinutes(title.runtime)}</p>}
+          {title.goesOn !== null && <p className="mt-1">{outlook(title)}</p>}
+          <div className="mt-6 flex flex-wrap gap-3">
+            <RemoveButton title={title} />
+          </div>
+          {/* The page for adding the Title says so when it opens this one. */}
+          {!title.hasPoster && state?.posterFailed && (
+            <p role="alert" className="mt-5">
+              The title was added, but its poster could not be fetched.
+            </p>
+          )}
+        </div>
+      </div>
+      {title.kind === 'series' && <Seasons seasons={title.seasons} />}
+    </article>
+  )
+}
+
+/** Whether a series goes on. */
+function outlook({ goesOn, status }: Title): string {
+  if (goesOn) return 'The series goes on.'
+  return status === 'Canceled' ? 'The series was cancelled.' : 'The series has ended.'
+}
+
+function Seasons({ seasons }: { seasons: Season[] }) {
+  return (
+    <section data-pond="calm" className="surface-pale mt-14 max-w-2xl p-5 sm:p-7">
+      <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">Seasons</h2>
+      {seasons.length === 0 ? (
+        <p className="mt-5">TMDB lists no seasons yet.</p>
+      ) : (
+        <ul className="mt-5 grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1.5 sm:gap-x-6">
+          {seasons.map(({ number, airDate, episodes }) => (
+            <li key={number} className="col-span-3 grid grid-cols-subgrid">
+              <span>Season {number}</span>
+              <span>{airDate?.slice(0, 4)}</span>
+              <span>{episodes === 1 ? '1 episode' : `${episodes} episodes`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function RemoveButton({ title }: { title: Title }) {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: () => removeTitle(title.id),
+    onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: searchesKey })
+      await queryClient.invalidateQueries({ queryKey: reelQuery.queryKey })
+      await navigate('/', { replace: true })
+      queryClient.removeQueries({ queryKey: titleQuery(String(title.id)).queryKey })
+    },
+  })
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        mutation.reset()
+      }}
+    >
+      <AlertDialogTrigger asChild>
+        <Button variant="outline">Remove</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="wrap-anywhere">Remove “{title.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>The title and everything about it are deleted for good.</AlertDialogDescription>
+          {mutation.isError && (
+            <p role="alert" className="problem">
+              {mutation.error instanceof ApiError && mutation.error.status === 401
+                ? 'Your session has ended. Log in again to remove the title.'
+                : 'Removing the title failed. Try again.'}
+            </p>
+          )}
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep title</AlertDialogCancel>
+          <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+            Remove title
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

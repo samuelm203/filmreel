@@ -21,22 +21,35 @@ export function Page({ isHome = false, children }: { isHome?: boolean; children:
               {/* Without room, the f of this font runs into the dot of the i. */}
               <span className="tracking-[0.08em]">f</span>ilmreel
             </h1>
-            <p data-pond="calm" className="on-water mt-6 w-max max-w-full">
-              The series and films on my reel, in alphabetical order.
-            </p>
+            <div data-pond="calm" className="on-water mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-2">
+              <p>The series and films on my reel, in alphabetical order.</p>
+              {isOwner && <Navigation />}
+            </div>
           </>
         ) : (
           <div data-pond="calm" className="on-water w-max max-w-full">
-            <NavigationLink to="/">filmreel</NavigationLink>
+            {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
           </div>
         )}
         {children}
       </Pond>
       <footer className="surface-pale flex flex-wrap items-center justify-between gap-x-10 gap-y-2 px-[max(1rem,3vw)] py-6">
         <SchemePicker />
-        {isOwner && <LogoutButton />}
+        <div className="flex flex-wrap items-center gap-x-6">
+          <NavigationLink to="/credits">Credits</NavigationLink>
+          {isOwner && <LogoutButton />}
+        </div>
       </footer>
     </div>
+  )
+}
+
+function Navigation() {
+  return (
+    <nav aria-label="Site" className="flex flex-wrap gap-x-6">
+      <NavigationLink to="/">Reel</NavigationLink>
+      <NavigationLink to="/titles/new">Add title</NavigationLink>
+    </nav>
   )
 }
 
@@ -61,6 +74,16 @@ export function PageHeading({ children }: { children: ReactNode }) {
     >
       {children}
     </h1>
+  )
+}
+
+/** Message in place of the content, such as an error. */
+export function Notice({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div role="alert" data-pond="calm" className="on-water mt-16 grid w-max max-w-full justify-items-start gap-6">
+      <p className="font-heading text-5xl leading-[0.9] font-bold">{title}</p>
+      {children}
+    </div>
   )
 }
 

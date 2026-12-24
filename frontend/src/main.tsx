@@ -4,8 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import './index.css'
 import { ScrollToTop } from '@/components/ScrollToTop'
+import { AddTitlePage } from '@/pages/AddTitlePage'
+import { CreditsPage } from '@/pages/CreditsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ReelPage } from '@/pages/ReelPage'
+import { TitlePage } from '@/pages/TitlePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,6 +27,9 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/" element={<ReelPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/credits" element={<CreditsPage />} />
+          <Route path="/titles/new" element={<AddTitlePage />} />
+          <Route path="/titles/:id" element={<TitlePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
