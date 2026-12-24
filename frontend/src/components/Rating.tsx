@@ -10,7 +10,7 @@ const starName = (stars: number) => (stars === 1 ? '1 star' : `${stars} stars`)
 /** A Rating to look at. */
 export function Stars({ rating, className }: { rating: number; className?: string }) {
   return (
-    <span role="img" aria-label={`Rated ${rating} out of 5 stars`} className={cn('flex gap-1', className)}>
+    <span role="img" aria-label={`Rated ${rating} out of 5 stars`} className={cn('flex flex-wrap gap-1', className)}>
       {choices.map((stars) => (
         <PixelStar key={stars} isFilled={stars <= rating} className="size-3.5" />
       ))}
@@ -34,9 +34,9 @@ export function RatingInput({ name, context, rating, disabled, onChange }: Ratin
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3">
-      <fieldset disabled={disabled}>
+      <fieldset disabled={disabled} className="min-w-0">
         <legend className="sr-only">Rating {context}</legend>
-        <div className="-ml-2.5 flex">
+        <div className="-ml-2.5 flex flex-wrap">
           {choices.map((stars) => (
             <label key={stars} className="relative cursor-pointer p-2.5 has-focus-visible:outline-3">
               <input

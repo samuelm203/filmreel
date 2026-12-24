@@ -72,7 +72,7 @@ function Years({ statistics: { years: finishedYears, leftOut, partlyLeftOut } }:
                   <Hours {...totals} />
                 </p>
               </div>
-              <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[min(0.75rem,2vw)] gap-y-2">
                 <Bar label="Series" count={totals.series} most={most} goal={goalOf(totals.year, 'series')} fill="bg-current" />
                 <Bar label="Films" count={totals.films} most={most} goal={goalOf(totals.year, 'film')} fill="bg-vivid" />
               </dl>
