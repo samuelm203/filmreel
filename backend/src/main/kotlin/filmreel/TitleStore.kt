@@ -54,21 +54,17 @@ sealed interface AddResult {
 }
 
 class TitleStore(private val database: Database) {
-    /** The names of all Titles, in alphabetical order. The order in which they were added is nobody's business. */
+    /** The names of all Titles in the order of the reel, which does not tell when they were added. */
     suspend fun names(): List<Pair<Long, String>> = database.query {
         TitleRows.select(TitleRows.id, TitleRows.name).map { it[TitleRows.id] to it[TitleRows.name] }
-    }.sortedBy { (_, name) -> name.lowercase() }
+    }.sortedWith(compareBy<Pair<Long, String>, String>(reelOrder()) { (_, name) -> name }.thenBy { (id) -> id })
 
     /** The Titles on the reel by what identifies them at TMDB. */
     suspend fun ids(): Map<TmdbId, Long> = database.query {
         TitleRows.select(TitleRows.id, TitleRows.kind, TitleRows.tmdbId).associate { it.tmdbId() to it[TitleRows.id] }
     }
 
-    suspend fun find(id: Long): Title? = database.query {
-        TitleRows.selectAll().where { TitleRows.id eq id }.singleOrNull()?.let { row ->
-            Title(id, row.tmdbId(), row.toDetails(seasonsOf(id)))
-        }
-    }
+    suspend fun find(id: Long): Title? = database.query { titleWithId(id) }
 
     suspend fun add(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): AddResult = database.query {
         // Transactions wait for each other, so no other request can add the Title after this check.
@@ -91,6 +87,11 @@ class TitleStore(private val database: Database) {
 
     /** Removes a Title with everything that belongs to it. Returns whether there was one. */
     suspend fun remove(id: Long): Boolean = database.query { TitleRows.deleteWhere { TitleRows.id eq id } > 0 }
+}
+
+/** For use inside another store's transaction. */
+fun titleWithId(id: Long): Title? = TitleRows.selectAll().where { TitleRows.id eq id }.singleOrNull()?.let { row ->
+    Title(id, row.tmdbId(), row.toDetails(seasonsOf(id)))
 }
 
 private fun seasonsOf(titleId: Long): List<Season> {

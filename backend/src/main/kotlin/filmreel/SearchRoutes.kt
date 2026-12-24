@@ -25,8 +25,9 @@ private data class SearchResult(
     val titleId: Long?,
 )
 
+/** What is wrong with what was entered, by field. */
 @Serializable
-private data class ProblemsResponse(val errors: Map<String, String>)
+data class ProblemsResponse(val errors: Map<String, String>)
 
 /** Why TMDB gave no answer, in words for the program and not for the Owner. */
 @Serializable

@@ -30,9 +30,22 @@ data class TitleDetails(
 )
 
 /** [airDate] is that of the first episode. */
-data class Season(val number: Int, val airDate: LocalDate?, val episodes: List<Episode>)
+data class Season(val number: Int, val airDate: LocalDate?, val episodes: List<Episode>) {
+    /** When it starts airing; null if TMDB does not say. */
+    val startsOn get() = airDate ?: episodes.mapNotNull { it.airDate }.minOrNull()
+
+    /** When all its episodes have aired; null if TMDB does not say so of every one. */
+    val completeOn get() = if (episodes.all { it.airDate != null }) episodes.maxOfOrNull { it.airDate!! } else null
+}
 
 data class Episode(val number: Int, val airDate: LocalDate?, val runtime: Int?)
+
+/**
+ * The number of the latest season that has started airing by [today]; null if none has. The ones before it have as well,
+ * even if TMDB does not say when.
+ */
+fun List<Season>.latestStarted(today: LocalDate): Int? =
+    filter { season -> season.startsOn?.let { it <= today } == true }.maxOfOrNull { it.number }
 
 private val endedStatuses = setOf("Ended", "Canceled")
 
