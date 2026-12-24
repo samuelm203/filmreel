@@ -68,21 +68,7 @@ class TitleStore(private val database: Database) {
 
     suspend fun add(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): AddResult = database.query {
         // Transactions wait for each other, so no other request can add the Title after this check.
-        val present = TitleRows.select(TitleRows.id)
-            .where { (TitleRows.kind eq tmdbId.kind.key) and (TitleRows.tmdbId eq tmdbId.number) }.singleOrNull()
-        if (present != null) return@query AddResult.Present(present[TitleRows.id])
-        val id = TitleRows.insert {
-            it[kind] = tmdbId.kind.key
-            it[TitleRows.tmdbId] = tmdbId.number
-            it[name] = fetched.details.name
-            it[year] = fetched.details.year
-            it[status] = fetched.details.status
-            it[runtime] = fetched.details.runtime
-            it[fetchedAt] = at.epochSecond
-        }[TitleRows.id]
-        insertSeasons(id, fetched.details.seasons)
-        fetched.poster?.let { insertPoster(id, it, at) }
-        AddResult.Added(id)
+        titleIdOf(tmdbId)?.let(AddResult::Present) ?: AddResult.Added(insertTitle(tmdbId, fetched, at))
     }
 
     /** Removes a Title with everything that belongs to it. Returns whether there was one. */
@@ -92,6 +78,26 @@ class TitleStore(private val database: Database) {
 /** For use inside another store's transaction. */
 fun titleWithId(id: Long): Title? = TitleRows.selectAll().where { TitleRows.id eq id }.singleOrNull()?.let { row ->
     Title(id, row.tmdbId(), row.toDetails(seasonsOf(id)))
+}
+
+/** For use inside another store's transaction. */
+fun titleIdOf(tmdbId: TmdbId): Long? = TitleRows.select(TitleRows.id)
+    .where { (TitleRows.kind eq tmdbId.kind.key) and (TitleRows.tmdbId eq tmdbId.number) }.singleOrNull()?.get(TitleRows.id)
+
+/** Adds a Title that is not on the reel. For use inside another store's transaction. */
+fun insertTitle(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): Long {
+    val id = TitleRows.insert {
+        it[kind] = tmdbId.kind.key
+        it[TitleRows.tmdbId] = tmdbId.number
+        it[name] = fetched.details.name
+        it[year] = fetched.details.year
+        it[status] = fetched.details.status
+        it[runtime] = fetched.details.runtime
+        it[fetchedAt] = at.epochSecond
+    }[TitleRows.id]
+    insertSeasons(id, fetched.details.seasons)
+    fetched.poster?.let { insertPoster(id, it, at) }
+    return id
 }
 
 private fun seasonsOf(titleId: Long): List<Season> {

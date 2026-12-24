@@ -38,7 +38,7 @@ private data class AddedResponse(val id: Long, val posterFailed: Boolean)
 
 /** The Title that is on the reel already. */
 @Serializable
-private data class PresentResponse(val titleId: Long)
+data class PresentResponse(val titleId: Long)
 
 @Serializable
 private data class TitleResponse(
@@ -59,7 +59,7 @@ private data class TitleResponse(
 )
 
 @Serializable
-private data class SeasonResponse(
+data class SeasonResponse(
     val number: Int,
     val startsOn: String?,
     /** When all its episodes have aired; null if TMDB does not say so of every one. */
@@ -121,10 +121,12 @@ fun Route.titles(
 
 fun ApplicationCall.titleId(): Long? = parameters["id"]?.toLongOrNull()
 
+fun Season.toResponse() = SeasonResponse(number, startsOn?.toString(), completeOn?.toString(), episodes.size)
+
 private fun Title.toResponse(viewings: List<Viewing>, hasPoster: Boolean) = with(details) {
     TitleResponse(
         id, tmdbId.kind, name, year, viewings.titleStatus(), status, goesOn(tmdbId.kind), runtime, hasPoster,
-        seasons.map { SeasonResponse(it.number, it.startsOn?.toString(), it.completeOn?.toString(), it.episodes.size) },
+        seasons.map { it.toResponse() },
         viewings.titleRating(),
     )
 }

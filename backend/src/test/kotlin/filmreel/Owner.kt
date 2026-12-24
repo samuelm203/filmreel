@@ -22,7 +22,10 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The Owner's view of the API. */
 class Owner(private val client: HttpClient, private val session: String) {
     suspend fun get(path: String): HttpResponse = client.get(path) { json(null) }
-    suspend fun post(path: String, body: String): HttpResponse = client.post(path) { json(body) }
+    suspend fun post(path: String, body: String, key: String? = null): HttpResponse = client.post(path) {
+        json(body)
+        key?.let { header("Entry-Key", it) }
+    }
     suspend fun put(path: String, body: String): HttpResponse = client.put(path) { json(body) }
     suspend fun delete(path: String): HttpResponse = client.delete(path) { json(null) }
 

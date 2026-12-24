@@ -115,6 +115,10 @@ class Tmdb(engine: HttpClientEngine, private val token: String?, private val tim
         TmdbTitle(details, poster, posterFailed = hasPoster && poster == null)
     }
 
+    /** Fetches only the seasons of a series. */
+    suspend fun seasons(series: Int): TmdbAnswer<List<Season>> =
+        attempt("Fetching the seasons of series $series from TMDB") { seasons(series, json("/tv/$series")) }
+
     /** Fetches the small poster a [TmdbResult] names; null if there is no such poster or it cannot be had. */
     suspend fun searchPoster(poster: String): PosterImage? = poster.takeIf(posterPattern::matches)?.let { poster(it, "w185") }
 

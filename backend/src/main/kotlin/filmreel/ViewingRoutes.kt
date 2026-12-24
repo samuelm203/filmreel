@@ -62,9 +62,10 @@ private data class ViewingDetails(
 @Serializable
 private data class RatingInput(val rating: JsonElement? = null)
 
-private fun JsonElement.stars(): Int? = (this as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it in 1..5 }
+/** The Rating this is; null if it is none. */
+fun JsonElement.stars(): Int? = (this as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it in 1..5 }
 
-private val ratingProblem = mapOf("rating" to "Choose 1 to 5 stars.")
+val ratingProblem = mapOf("rating" to "Choose 1 to 5 stars.")
 
 fun Route.viewings(titles: TitleStore, viewings: ViewingStore, sessions: Sessions, clock: Clock) {
     route("/titles/{id}/viewings") {
