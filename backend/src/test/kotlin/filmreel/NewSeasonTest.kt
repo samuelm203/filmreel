@@ -227,6 +227,20 @@ class NewSeasonTest {
     }
 
     @Test
+    fun `the dates stay in order also across a Stretch of which only the year is known`() = test { owner, series, _ ->
+        val viewing = owner.watched(series, 1, "2025-01-10")
+        owner.goOn(series, "2025-01-11")
+        owner.finish(viewing, "2025-02-01", ""","lastSeason":2""")
+        owner.refresh(series)
+        owner.goOn(series, "2025-03-01")
+        assertEquals(HttpStatusCode.OK, owner.correct(viewing, """{"finishedOn":"2025","lastSeason":2}""", 2).status)
+
+        assertEquals(HttpStatusCode.BadRequest, owner.correct(viewing, """{"finishedOn":"2025-12-01","lastSeason":1}""", 1).status)
+        assertEquals(HttpStatusCode.BadRequest, owner.correct(viewing, """{"startedOn":"2025-01-09"}""", 3).status)
+        assertEquals(HttpStatusCode.OK, owner.correct(viewing, """{"finishedOn":"2025-02-28","lastSeason":1}""", 1).status)
+    }
+
+    @Test
     fun `changing the last season of a Stretch moves the beginning of the next one, which keeps at least one season`() = test { owner, series, _ ->
         owner.refresh(series)
         val viewing = owner.watched(series, 2)

@@ -38,7 +38,7 @@ export function LastSeasonField({ id, seasons, first, limit = Infinity, value, r
   const mayBeUnknown = recorded === null || numbers.length === 0
   return (
     <div className="grid content-start gap-2">
-      <Label htmlFor={id}>Last season watched{!seasons && ' (optional)'}</Label>
+      <Label htmlFor={id}>Last season watched</Label>
       {seasons ? (
         <NativeSelect {...field} className="w-full" onChange={(event) => onChange(Number(event.target.value) || null)}>
           {mayBeUnknown && (

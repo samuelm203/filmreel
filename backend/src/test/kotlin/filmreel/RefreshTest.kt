@@ -23,6 +23,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -95,7 +96,8 @@ class RefreshTest {
                 for ((one, next) in times.zipWithNext()) assertTrue(Duration.between(one, next) in WEEK - HOUR..WEEK + HOUR, "$film")
             }
             val perDay = films.asked.groupingBy { (_, at) -> Duration.between(added, at).toDays() }.eachCount()
-            assertTrue((0L..27L).all { (perDay[it] ?: 0) in 2..6 }, "$perDay")
+            // By chance it is 4 a day, and practically never this many.
+            assertTrue(perDay.values.all { it < 16 }, "$perDay")
         }
     }
 
@@ -128,6 +130,8 @@ class RefreshTest {
                 respond("""{"name":"New","status":"Ended","first_air_date":"2020-01-02",$seasons$POSTER,"season/3":{"episodes":[{"episode_number":1}]}}""")
             }
             films.fake.answers["/t/p/w500/p.jpg"] = image(JPEG)
+            // Left out above, so it is asked for by itself.
+            films.fake.answers["/3/tv/1/season/1"] = answer("{}", HttpStatusCode.NotFound)
 
             films.clock.pass(WEEK)
             assertEquals("New", owner.name(id))
@@ -182,6 +186,23 @@ class RefreshTest {
             films.clock.pass(DAY + HOUR)
             assertEquals("Back", owner.name(id))
             assertEquals(3, films.asked.size)
+        }
+    }
+
+    @Test
+    fun `an answer without the seasons or their episodes is a failed refresh`() {
+        val films = Films(0)
+        films.fake.answers["/3/tv/1"] = seriesAnswer("1:2020-01-01:2020-01-01")
+        test(films) {
+            val owner = client.owner()
+            val id = owner.add("series", 1).id()
+            val seasons = owner.title(id, "seasons")
+            films.fake.answers["/3/tv/1/season/1"] = broken
+            for (incomplete in listOf("", ""","seasons":[{"season_number":1}]""", ""","seasons":[{"season_number":1}],"season/1":{}""")) {
+                films.fake.answers["/3/tv/1"] = answer("""{"name":"New"$incomplete}""")
+                assertEquals(HttpStatusCode.ServiceUnavailable, owner.refresh(id).status, incomplete)
+                assertEquals(seasons, owner.title(id, "seasons"))
+            }
         }
     }
 
@@ -326,7 +347,7 @@ class RefreshTest {
     }
 
     @Test
-    fun `without its seasons, a series can be finished with any season`() {
+    fun `without its seasons, a series can be finished with any season, but not without one`() {
         val films = Films(0)
         films.fake.answers["/3/tv/1"] = seriesAnswer("1:2020-01-01 2:2021-01-01")
         test(films) {
@@ -335,6 +356,7 @@ class RefreshTest {
             val owner = passUntilDeleted(films.clock)
 
             val viewing = owner.start(id).id()
+            assertEquals(setOf("lastSeason"), owner.finish(viewing).errorFields())
             assertEquals(setOf("lastSeason"), owner.finish(viewing, more = ""","lastSeason":0""").errorFields())
             assertEquals(setOf("lastSeason"), owner.finish(viewing, more = ""","lastSeason":1000""").errorFields())
             assertEquals(HttpStatusCode.OK, owner.finish(viewing, more = ""","lastSeason":2""").status)
@@ -497,14 +519,13 @@ class RefreshTest {
     }
 
     @Test
-    fun `the moments of the week lie apart, whatever the number of Titles`() {
+    fun `the moments of the week lie apart`() {
         val added = LocalDate.of(2026, 1, 1).atStartOfDay().toInstant(java.time.ZoneOffset.UTC)
-        for (count in listOf(7, 50, 400)) {
-            val due = (1L..count).map { RefreshState(it, added, null).dueAt() }
-            assertTrue(due.all { it > added && it <= added + WEEK })
-            val perDay = due.groupingBy { Duration.between(added, it).toDays() }.eachCount()
-            assertTrue((0L..6L).all { (perDay[it] ?: 0) in count / 7 - 2..count / 7 + 2 }, "$count: $perDay")
-        }
+        val random = Random(1)
+        val due = List(700) { RefreshState(random.nextInt(1, Int.MAX_VALUE).toLong(), added, null).dueAt() }
+        assertTrue(due.all { it > added && it <= added + WEEK })
+        val perDay = due.groupingBy { Duration.between(added, it).toDays() }.eachCount()
+        assertTrue((0L..6L).all { (perDay[it] ?: 0) in 70..130 }, "$perDay")
     }
 }
 

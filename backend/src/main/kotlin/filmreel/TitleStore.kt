@@ -15,6 +15,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.random.Random
 
 data class Title(
     val id: Long,
@@ -198,6 +199,7 @@ fun titleIdOf(tmdbId: TmdbId): Long? = TitleRows.select(TitleRows.id)
 /** Adds a Title that is not on the reel. For use inside another store's transaction. */
 fun insertTitle(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): Long {
     val id = TitleRows.insert {
+        it[TitleRows.id] = unusedId()
         it[kind] = tmdbId.kind.key
         it[TitleRows.tmdbId] = tmdbId.number
         it[name] = fetched.details.name
@@ -211,6 +213,10 @@ fun insertTitle(tmdbId: TmdbId, fetched: TmdbTitle, at: Instant): Long {
     fetched.poster?.let { insertPoster(id, it, at) }
     return id
 }
+
+/** By chance, because Visitors see it, and counting up would tell them in which order the Titles were added. */
+private fun unusedId(): Long = generateSequence { Random.nextInt(1, Int.MAX_VALUE).toLong() }
+    .first { id -> TitleRows.select(TitleRows.id).where { TitleRows.id eq id }.empty() }
 
 /** Without its poster, a Title counts as refreshed, but is asked for again soon. */
 private fun TmdbTitle.retryAt(fetchedAt: Instant): Long? = if (posterFailed) (fetchedAt + RETRY_AFTER).epochSecond else null

@@ -23,14 +23,11 @@ val ASK_AGAIN_AFTER: Duration = Duration.ofDays(7)
 
 private val week: Long = Duration.ofDays(7).toSeconds()
 
-/** Multiples of it, without their whole part, lie evenly between 0 and 1, however many there are. */
-private const val GOLDEN_RATIO = 0.6180339887498949
-
-/** Each Title has its own moment of the week. This spreads them evenly, even if all were added or caught up on in one day. */
+/** Each Title has its own moment of the week, by its random id. This spreads them, even if all were added or caught up on in one day. */
 fun RefreshState.dueAt(): Instant {
     if (retryAt != null) return retryAt
     if (fetchedAt == null) return Instant.EPOCH
-    val moment = (titleId * GOLDEN_RATIO % 1 * week).toLong()
+    val moment = titleId % week
     val sinceMoment = Math.floorMod(fetchedAt.epochSecond - moment, week)
     return fetchedAt.plusSeconds(week - sinceMoment)
 }

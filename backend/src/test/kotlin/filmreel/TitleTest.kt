@@ -13,10 +13,12 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -113,7 +115,7 @@ class TitleTest {
         filmreelTest(tmdb = fake.tmdb()) {
             val owner = client.owner()
             statuses.entries.forEachIndexed { index, (status, goesOn) ->
-                fake.answers["/3/tv/$index"] = answer("""{"name":"Series","status":$status}""")
+                fake.answers["/3/tv/$index"] = answer("""{"name":"Series","status":$status,"seasons":[]}""")
                 val id = owner.add("series", index).id()
                 assertEquals(goesOn, owner.get("/api/titles/$id").json().getValue("goesOn").toString(), status)
             }
@@ -164,8 +166,32 @@ class TitleTest {
     }
 
     @Test
+    fun `the ids do not tell in which order Titles were added`() {
+        val fake = FakeTmdb(*(1..12).map { "/3/movie/$it" to answer("""{"title":"Film $it"}""") }.toTypedArray())
+        filmreelTest(tmdb = fake.tmdb()) {
+            val owner = client.owner()
+            val ids = (1..12).map { owner.add("film", it).id() }
+            assertNotEquals(ids.sorted(), ids)
+        }
+    }
+
+    @Test
+    fun `seasons too large for one answer are asked for in smaller parts`() {
+        val large = "x".repeat(1024 * 1024)
+        val fake = FakeTmdb("/3/tv/1" to series("Daily", (1..20).toList()) {
+            """{"crew":"$large","episodes":[{"episode_number":1,"air_date":"2001-01-01","runtime":20}]}"""
+        })
+        filmreelTest(tmdb = fake.tmdb()) {
+            val owner = client.owner()
+            val id = owner.add("series", 1).id()
+            val seasons = owner.get("/api/titles/$id").json().getValue("seasons").jsonArray
+            assertEquals(List(20) { "1" }, seasons.map { it.jsonObject.getValue("episodes").toString() })
+        }
+    }
+
+    @Test
     fun `a series and a film with the same number are two Titles`() {
-        val fake = FakeTmdb("/3/tv/1" to answer("""{"name":"Series"}"""), "/3/movie/1" to answer("""{"title":"Film"}"""))
+        val fake = FakeTmdb("/3/tv/1" to answer("""{"name":"Series","seasons":[]}"""), "/3/movie/1" to answer("""{"title":"Film"}"""))
         filmreelTest(tmdb = fake.tmdb()) {
             val owner = client.owner()
             assertEquals(HttpStatusCode.Created, owner.add("series", 1).status)

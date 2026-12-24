@@ -80,7 +80,9 @@ class TmdbTitle(
 )
 
 /** The message is safe to log. */
-private class TmdbException(val problem: TmdbProblem, message: String) : Exception(message)
+private open class TmdbException(val problem: TmdbProblem, message: String) : Exception(message)
+
+private class TooLargeException(limit: Int) : TmdbException(TmdbProblem.UNAVAILABLE, "Larger than $limit bytes")
 
 /** The only source of Titles, see https://developer.themoviedb.org/reference/intro/getting-started. */
 class Tmdb(engine: HttpClientEngine, private val token: String?, private val timeout: Duration = 5.seconds) : Closeable {
@@ -126,16 +128,36 @@ class Tmdb(engine: HttpClientEngine, private val token: String?, private val tim
     suspend fun searchPoster(poster: String): PosterImage? = poster.takeIf(posterPattern::matches)?.let { poster(it, "w185") }
 
     /** The episodes are not in the answer about a series, so they are asked for with as few requests as possible. */
-    private suspend fun seasons(series: Int, answer: JsonObject): List<Season> =
-        answer.objectsAt("seasons")
+    private suspend fun seasons(series: Int, answer: JsonObject): List<Season> {
+        // Taking this for a series without seasons would delete those stored.
+        if (answer["seasons"] !is JsonArray) throw TmdbException(TmdbProblem.UNAVAILABLE, "No seasons in the answer")
+        return answer.objectsAt("seasons")
             .mapNotNull { season -> season.numberAt("season_number")?.takeIf { it > 0 }?.let { it to season } }
             .distinctBy { (number) -> number }.sortedBy { (number) -> number }
             .chunked(SEASONS_PER_REQUEST).flatMap { seasons ->
-                val details = json("/tv/$series", "append_to_response" to seasons.joinToString(",") { (number) -> "season/$number" })
-                seasons.map { (number, season) ->
-                    Season(number, season.dateAt("air_date"), details.objectAt("season/$number")?.episodes().orEmpty())
-                }
+                val episodes = episodes(series, seasons.map { (number) -> number })
+                seasons.map { (number, season) -> Season(number, season.dateAt("air_date"), episodes.getValue(number)) }
             }
+    }
+
+    /** The episodes of these seasons, by season. */
+    private suspend fun episodes(series: Int, seasons: List<Int>): Map<Int, List<Episode>> {
+        val answer = try {
+            json("/tv/$series", "append_to_response" to seasons.joinToString(",") { "season/$it" })
+        } catch (e: TooLargeException) {
+            // TMDB tells the cast and crew of every episode, which is a lot for a series that runs daily.
+            if (seasons.size == 1) throw e
+            return seasons.chunked((seasons.size + 1) / 2).fold(emptyMap()) { all, some -> all + episodes(series, some) }
+        }
+        return seasons.associateWith { answer.objectAt("season/$it")?.episodes() ?: episodes(series, it) }
+    }
+
+    /** Asks for a season that was left out of the answer about its series. Only TMDB saying so means that it has no episodes. */
+    private suspend fun episodes(series: Int, season: Int): List<Episode> = try {
+        json("/tv/$series/season/$season").episodes() ?: throw TmdbException(TmdbProblem.UNAVAILABLE, "No episodes in the answer")
+    } catch (e: TmdbException) {
+        if (e.problem == TmdbProblem.NOT_FOUND) emptyList() else throw e
+    }
 
     private suspend fun poster(name: String, size: String): PosterImage? {
         val answer = attempt("Fetching a poster from TMDB") {
@@ -194,14 +216,15 @@ private fun JsonObject.poster() = textAt("poster_path")?.removePrefix("/")?.take
 /** TMDB writes 0 for a runtime it does not know. */
 private fun JsonObject.runtime() = numberAt("runtime")?.takeIf { it > 0 }
 
-private fun JsonObject.episodes() = objectsAt("episodes")
+/** Null if the answer does not tell them. */
+private fun JsonObject.episodes(): List<Episode>? = if (this["episodes"] !is JsonArray) null else objectsAt("episodes")
     .mapNotNull { episode -> episode.numberAt("episode_number")?.let { Episode(it, episode.dateAt("air_date"), episode.runtime()) } }
     .distinctBy { it.number }.sortedBy { it.number }
 
 private suspend fun HttpResponse.body(limit: Int): ByteArray {
     if (!status.isSuccess()) throw TmdbException(status.problem(), "Status ${status.value}")
     val bytes = bodyAsChannel().readBuffer(limit + 1L).readByteArray()
-    if (bytes.size > limit) throw TmdbException(TmdbProblem.UNAVAILABLE, "Larger than $limit bytes")
+    if (bytes.size > limit) throw TooLargeException(limit)
     return bytes
 }
 

@@ -14,7 +14,7 @@ class ReelOrderTest {
         filmreelTest(tmdb = fake.tmdb()) {
             val owner = client.owner()
             expected.withIndex().reversed().forEach { (number, name) ->
-                fake.answers["/3/tv/$number"] = answer("""{"name":"$name"}""")
+                fake.answers["/3/tv/$number"] = answer("""{"name":"$name","seasons":[]}""")
                 fake.answers["/3/movie/$number"] = answer("""{"title":"$name"}""")
                 owner.add(if (number % 2 == 0) "series" else "film", number)
             }

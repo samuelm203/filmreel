@@ -174,15 +174,15 @@ private fun Stretch.problems(title: Title, today: LocalDate, before: Stretch? = 
 
 /** What is wrong with a Stretch beside those before and after it, by field; empty if nothing is. */
 private fun Viewing.neighbourProblems(stretch: Stretch, index: Int, title: Title, today: LocalDate): Map<String, String> = buildMap {
-    val previous = stretches.getOrNull(index - 1)
     val next = stretches.getOrNull(index + 1)
     val start = stretch.startedOn?.let(::FinishDate) ?: stretch.finishedOn
-    if (previous != null && start != null && previous.finishedOn!!.isAfter(start)) {
+    // Not only the direct neighbours, because only the year of those may be known.
+    if (start != null && stretches.take(index).any { it.finishedOn!!.isAfter(start) }) {
         val field = if (stretch.startedOn != null) "startedOn" else "finishedOn"
-        put(field, "This is before the previous stretch was finished.")
+        put(field, "This is before an earlier stretch was finished.")
     }
-    if (next != null && stretch.finishedOn!!.isAfter(next.startedOn?.let(::FinishDate) ?: next.finishedOn!!)) {
-        put("finishedOn", "This is after the next stretch began.")
+    if (stretches.drop(index + 1).any { stretch.finishedOn!!.isAfter(it.startedOn?.let(::FinishDate) ?: it.finishedOn!!) }) {
+        put("finishedOn", "This is after a later stretch began.")
     }
     if (next != null && stretch.lastSeason != null && stretch.lastSeason != stretches[index].lastSeason) {
         // The next one begins one season later than this one ends, and needs at least that one.
@@ -208,8 +208,8 @@ private fun Stretch.lastSeasonProblem(title: Title, today: LocalDate, before: St
     val latest = title.details.seasons.latestStarted(today)
     return when {
         lastSeason != null && lastSeason < firstSeason -> "Choose season $firstSeason or a later one."
-        // What TMDB knew has been deleted, so there is nothing to compare with.
-        title.fetchedAt == null -> if (lastSeason != null && lastSeason > MAX_SEASON) "Enter a season up to $MAX_SEASON." else null
+        // What TMDB knew has been deleted, so there is nothing to compare with. Without a season, all would be new ones later.
+        title.fetchedAt == null -> if (lastSeason == null || lastSeason > MAX_SEASON) "Enter a season up to $MAX_SEASON." else null
         // Without a season to choose, the Viewing can be finished all the same.
         lastSeason == null -> if (latest == null || latest < firstSeason) null else "Choose the last season you watched."
         title.details.seasons.none { it.number == lastSeason } -> "This series has no such season."
