@@ -23,6 +23,29 @@
       try {
         document.documentElement.dataset.scheme = localStorage.getItem('scheme') ?? 'blue'
       } catch {}
+      // The way back is offered in this tab until it is closed, see departure.ts.
+      try {
+        if (sessionStorage.getItem('from') === 'portfolio') document.documentElement.dataset.fromPond = ''
+      } catch {}
+      // Whoever dives into the page on samuelming.ch brings along the scheme from there. arrival.ts does the rest.
+      {
+        const visit = new URLSearchParams(location.hash.slice(1))
+        if (visit.get('from') === 'portfolio') {
+          history.replaceState(null, '', location.pathname + location.search)
+          const scheme = visit.get('scheme')
+          if (['blue', 'burgundy', 'green', 'rust'].includes(scheme)) {
+            document.documentElement.dataset.scheme = scheme
+            try {
+              localStorage.setItem('scheme', scheme)
+            } catch {}
+          }
+          try {
+            sessionStorage.setItem('from', 'portfolio')
+          } catch {}
+          document.documentElement.dataset.fromPond = ''
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.arriving = ''
+        }
+      }
     </script>
   </head>
   <body>

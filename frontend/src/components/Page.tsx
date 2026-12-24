@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { NavLink } from 'react-router'
+import { BackToPond } from '@/components/BackToPond'
 import { Pond } from '@/components/Pond'
 import { SchemePicker } from '@/components/SchemePicker'
 import {
@@ -28,6 +29,10 @@ export function Page({ isHome = false, children }: { isHome?: boolean; children:
       <Pond>
         {isHome ? (
           <>
+            {/* The large letters below reach beyond their line, and would take its clicks. */}
+            <div data-pond="calm" className="on-water relative z-10 mb-4 w-max max-w-full empty:hidden">
+              <BackToPond />
+            </div>
             <h1
               ref={heading}
               tabIndex={-1}
@@ -44,7 +49,10 @@ export function Page({ isHome = false, children }: { isHome?: boolean; children:
           </>
         ) : (
           <div data-pond="calm" className="on-water w-max max-w-full">
-            {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
+            <div className="flex flex-wrap gap-x-10">
+              <BackToPond />
+              {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
+            </div>
           </div>
         )}
         {children}
