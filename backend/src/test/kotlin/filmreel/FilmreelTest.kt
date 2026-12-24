@@ -1,5 +1,6 @@
 package filmreel
 
+import io.ktor.client.engine.mock.MockEngine
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.nio.file.Files
@@ -28,13 +29,14 @@ fun testConfig(directory: Path) = Config(
 /** Runs the real app against a temporary SQLite database. */
 fun filmreelTest(
     clock: Clock = TestClock(),
+    tmdb: Tmdb = Tmdb(MockEngine { error("This test has no TMDB.") }, token = null),
     configure: Config.(Path) -> Config = { this },
     block: suspend ApplicationTestBuilder.() -> Unit,
 ) {
     val directory = Files.createTempDirectory("filmreel")
     try {
         testApplication {
-            application { filmreel(testConfig(directory).configure(directory), clock) }
+            application { filmreel(testConfig(directory).configure(directory), clock, tmdb) }
             block()
         }
     } finally {
