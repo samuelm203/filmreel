@@ -2,7 +2,7 @@
 
 A personal website for tracking the series and films you watch. One Owner keeps the reel, everyone else sees the posters and names on it. It is a sister of [Bookshelf](https://github.com/samuelm203/bookshelf).
 
-So far the Owner can log in, search TMDB, add Titles, one by one or many in a row, and track and rate Viewings of them, and Visitors see their posters and names. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
+So far the Owner can log in, search TMDB, add Titles, one by one or many in a row, track and rate Viewings of them, and go on with a series when it has a New Season. The app refreshes every Title from TMDB once a week, and deletes what it could not refresh for 180 days, because TMDB forbids keeping its data for longer than 6 months. Visitors see posters and names. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
 
 Terms are defined in [`CONTEXT.md`](CONTEXT.md), decisions in [`docs/adr`](docs/adr).
 
@@ -67,7 +67,7 @@ cd frontend && npm run lint && npm run build
 | `FILMREEL_SECURE_COOKIE` | `true` | Set to `false` only for local use without HTTPS |
 | `FILMREEL_CLIENT_IP_HEADER` | none | Header in which your proxy passes on the client's address, used to limit login attempts |
 | `FILMREEL_FRONTEND` | none, in the container `/app/frontend` | Directory of the built frontend |
-| `FILMREEL_TMDB_TOKEN` | none | API Read Access Token of [TMDB](https://www.themoviedb.org/settings/api), free for non-commercial use; without it, no series and films can be searched or added |
+| `FILMREEL_TMDB_TOKEN` | none | API Read Access Token of [TMDB](https://www.themoviedb.org/settings/api), free for non-commercial use; without it, no series and films can be searched, added or refreshed |
 | `PORT` | `8080` | Port to listen on |
 
 Behind a proxy, set `FILMREEL_CLIENT_IP_HEADER`. Otherwise all visitors share the proxy's address, and anyone's failed logins can lock you out for 15 minutes. Only name a header that the proxy always sets itself.

@@ -14,6 +14,8 @@ import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
 import java.time.LocalDate
 
+private const val MAX_SEASON = 999
+
 /** What became of a change to a Viewing. */
 sealed interface ViewingChange {
     data class Done(val viewing: Viewing) : ViewingChange
@@ -75,10 +77,23 @@ class ViewingStore(private val database: Database, private val clock: Clock) {
         change(id) { viewing, title ->
             if (!viewing.isInProgress) return@change ViewingChange.Conflict
             val finished = viewing.stretches.last().copy(finishedOn = FinishDate(finishedOn), lastSeason = lastSeason)
-            checked(finished, title) {
-                viewing.copy(stretches = viewing.stretches.dropLast(1) + finished, givenRating = rating)
-            }
+            viewing.copy(givenRating = rating).with(finished, viewing.stretches.lastIndex, title)
         }
+
+    /** Puts the latest finished Viewing of a series with New Seasons back in progress. Its Rating stays with it, set aside. */
+    suspend fun goOn(titleId: Long, startedOn: LocalDate): ViewingChange = database.query {
+        val title = titleWithId(titleId) ?: return@query ViewingChange.NotFound
+        val viewings = viewingsOf(titleId)
+        if (viewings.newSeasons(title, LocalDate.now(clock)).isEmpty()) return@query ViewingChange.Conflict
+        val viewing = viewings.latestFinished()!!
+        val next = Stretch(startedOn, firstSeason = viewing.lastSeasonCovered + 1)
+        viewing.with(next, viewing.stretches.size, title).also { if (it is ViewingChange.Done) write(it.viewing) }
+    }
+
+    /** Gives up going on. The Viewing is finished as before, with its Rating. */
+    suspend fun stopGoingOn(id: Long): ViewingChange = change(id) { viewing, _ ->
+        if (viewing.isGoingOn) ViewingChange.Done(viewing.copy(stretches = viewing.stretches.dropLast(1))) else ViewingChange.Conflict
+    }
 
     /** Corrects a Stretch by its place in the Viewing, counted from 1, but neither finishes nor reopens it. */
     suspend fun correct(
@@ -97,9 +112,7 @@ class ViewingStore(private val database: Database, private val clock: Clock) {
             before.finishedOn == null && (finishedOn != null || lastSeason != null) -> ViewingChange.Conflict
             before.finishedOn != null && finishedOn == null ->
                 ViewingChange.Invalid(mapOf("finishedOn" to "This viewing is finished, so it needs a finish date."))
-            else -> checked(after, title, before) {
-                viewing.copy(stretches = viewing.stretches.mapIndexed { index, stretch -> if (index == number - 1) after else stretch })
-            }
+            else -> viewing.with(after, number - 1, title)
         }
     }
 
@@ -108,17 +121,26 @@ class ViewingStore(private val database: Database, private val clock: Clock) {
         if (viewing.isInProgress) ViewingChange.Conflict else ViewingChange.Done(viewing.copy(givenRating = rating))
     }
 
-    /** Returns whether there was such a Viewing. */
-    suspend fun delete(id: Long): Boolean = database.query { ViewingRows.deleteWhere { ViewingRows.id eq id } > 0 }
+    /** Deletes a Viewing with all its Stretches, but not while going on, because giving up then keeps the ones before. */
+    suspend fun delete(id: Long): ViewingChange = database.query {
+        val viewing = viewingWithId(id) ?: return@query ViewingChange.NotFound
+        if (viewing.isGoingOn) return@query ViewingChange.Conflict
+        ViewingRows.deleteWhere { ViewingRows.id eq id }
+        ViewingChange.Done(viewing)
+    }
 
-    private fun checked(stretch: Stretch, title: Title, before: Stretch? = null, change: () -> Viewing): ViewingChange {
-        val problems = stretch.problems(title, latestDate(clock), before)
-        return if (problems.isEmpty()) ViewingChange.Done(change()) else ViewingChange.Invalid(problems)
+    /** The Viewing with this Stretch at its [index], if that makes sense both in itself and between its neighbours. */
+    private fun Viewing.with(stretch: Stretch, index: Int, title: Title): ViewingChange {
+        val today = latestDate(clock)
+        val problems = neighbourProblems(stretch, index, title, today) + stretch.problems(title, today, stretches.getOrNull(index))
+        if (problems.isNotEmpty()) return ViewingChange.Invalid(problems)
+        val changed = stretches.take(index) + stretch + stretches.drop(index + 1)
+        return ViewingChange.Done(copy(stretches = changed.followingOn()))
     }
 
     /** Checks and saves in one transaction, so nothing can change the Viewing in between. */
     private suspend fun change(id: Long, decide: (Viewing, Title) -> ViewingChange): ViewingChange = database.query {
-        val viewing = viewings { where { ViewingRows.id eq id } }.singleOrNull() ?: return@query ViewingChange.NotFound
+        val viewing = viewingWithId(id) ?: return@query ViewingChange.NotFound
         decide(viewing, titleWithId(viewing.titleId)!!).also { if (it is ViewingChange.Done) write(it.viewing) }
     }
 }
@@ -150,15 +172,47 @@ private fun Stretch.problems(title: Title, today: LocalDate, before: Stretch? = 
     if (finishedOn != null) lastSeasonProblem(title, today, before)?.let { put("lastSeason", it) }
 }
 
+/** What is wrong with a Stretch beside those before and after it, by field; empty if nothing is. */
+private fun Viewing.neighbourProblems(stretch: Stretch, index: Int, title: Title, today: LocalDate): Map<String, String> = buildMap {
+    val previous = stretches.getOrNull(index - 1)
+    val next = stretches.getOrNull(index + 1)
+    val start = stretch.startedOn?.let(::FinishDate) ?: stretch.finishedOn
+    if (previous != null && start != null && previous.finishedOn!!.isAfter(start)) {
+        val field = if (stretch.startedOn != null) "startedOn" else "finishedOn"
+        put(field, "This is before the previous stretch was finished.")
+    }
+    if (next != null && stretch.finishedOn!!.isAfter(next.startedOn?.let(::FinishDate) ?: next.finishedOn!!)) {
+        put("finishedOn", "This is after the next stretch began.")
+    }
+    if (next != null && stretch.lastSeason != null && stretch.lastSeason != stretches[index].lastSeason) {
+        // The next one begins one season later than this one ends, and needs at least that one.
+        val end = stretches.drop(index + 1).firstNotNullOfOrNull { it.lastSeason }
+        val limit = end ?: title.details.seasons.latestStarted(today)
+        if (limit != null && stretch.lastSeason >= limit) put("lastSeason", "This leaves no season for the next stretch.")
+    }
+}
+
+/** Lets each Stretch of a series begin after the last season covered before it, so that there are no gaps and no overlaps. */
+private fun List<Stretch>.followingOn(): List<Stretch> {
+    var covered = 0
+    return map { stretch ->
+        if (stretch.firstSeason == null) return@map stretch
+        stretch.copy(firstSeason = covered + 1).also { covered = it.lastSeason ?: covered }
+    }
+}
+
 private fun Stretch.lastSeasonProblem(title: Title, today: LocalDate, before: Stretch?): String? {
     if (firstSeason == null) return if (lastSeason == null) null else "A film has no seasons."
     // What TMDB says may have changed since it was entered.
     if (before?.finishedOn != null && lastSeason == before.lastSeason) return null
     val latest = title.details.seasons.latestStarted(today)
     return when {
+        lastSeason != null && lastSeason < firstSeason -> "Choose season $firstSeason or a later one."
+        // What TMDB knew has been deleted, so there is nothing to compare with.
+        title.fetchedAt == null -> if (lastSeason != null && lastSeason > MAX_SEASON) "Enter a season up to $MAX_SEASON." else null
         // Without a season to choose, the Viewing can be finished all the same.
         lastSeason == null -> if (latest == null || latest < firstSeason) null else "Choose the last season you watched."
-        lastSeason < firstSeason || title.details.seasons.none { it.number == lastSeason } -> "This series has no such season."
+        title.details.seasons.none { it.number == lastSeason } -> "This series has no such season."
         latest == null || lastSeason > latest -> "This season has not started airing."
         else -> null
     }
@@ -189,6 +243,8 @@ private fun insertStretches(viewing: Viewing) {
         this[StretchRows.lastSeason] = stretch.lastSeason
     }
 }
+
+private fun viewingWithId(id: Long) = viewings { where { ViewingRows.id eq id } }.singleOrNull()
 
 private fun viewingsOf(titleId: Long) = viewings { where { ViewingRows.titleId eq titleId } }
 

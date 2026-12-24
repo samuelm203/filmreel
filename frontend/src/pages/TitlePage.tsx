@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { OwnerPage } from '@/components/OwnerPage'
+import { GoOn } from '@/components/GoOn'
+import { OwnName } from '@/components/OwnName'
 import { Notice } from '@/components/Page'
 import { Poster } from '@/components/Poster'
 import { Stars } from '@/components/Rating'
@@ -18,9 +20,11 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Viewings } from '@/components/Viewings'
-import { ApiError, removeTitle, type Season, type Title } from '@/lib/api'
-import { formatKind, formatMinutes } from '@/lib/format'
+import { ApiError, refreshTitle, removeTitle, type Season, type Title } from '@/lib/api'
+import { displayName, formatDate, formatKind, formatMinutes, formatNumbers } from '@/lib/format'
 import { isNotFound, isUnauthorized, reelQuery, searchesKey, titleQuery } from '@/lib/queries'
+import { useTitleMutation } from '@/lib/title-mutation'
+import { tmdbProblemMessage } from '@/lib/tmdb'
 
 export function TitlePage() {
   const { id = '' } = useParams()
@@ -68,6 +72,8 @@ function TitleNotice({ error, retry }: { error: Error; retry: () => void }) {
 
 function TitleView({ title }: { title: Title }) {
   const { state } = useLocation()
+  const viewings = useRef<HTMLDivElement>(null)
+  const refreshing = useTitleMutation(title.id, () => refreshTitle(title.id))
   return (
     <article>
       <div className="mt-8 grid items-end gap-x-[clamp(1.5rem,5vw,5rem)] gap-y-8 sm:grid-cols-[minmax(8rem,17.5rem)_1fr]">
@@ -76,7 +82,7 @@ function TitleView({ title }: { title: Title }) {
         </div>
         <div data-pond="calm" className="on-water min-w-0">
           <h1 className="text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance wrap-anywhere sm:text-[clamp(3.5rem,8.4vw,8rem)]">
-            {title.name}
+            {displayName(title)}
           </h1>
           <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
           {title.runtime && <p className="mt-1">{formatMinutes(title.runtime)}</p>}
@@ -86,8 +92,14 @@ function TitleView({ title }: { title: Title }) {
             {title.rating && <Stars rating={title.rating} />}
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => !refreshing.isPending && refreshing.mutate()}>
+              {refreshing.isPending ? 'Refreshing…' : 'Refresh'}
+            </Button>
             <RemoveButton title={title} />
           </div>
+          <p role="status" className="mt-3 text-sm">
+            {refreshing.isError ? refreshError(refreshing.error) : refreshed(title, refreshing.data)}
+          </p>
           {/* The page for adding the Title says so when it opens this one. */}
           {!title.hasPoster && state?.posterFailed && (
             <p role="alert" className="mt-5">
@@ -96,12 +108,36 @@ function TitleView({ title }: { title: Title }) {
           )}
         </div>
       </div>
-      <div className="mt-14">
+      <OwnName title={title} />
+      {title.newSeasons.length > 0 && (
+        <section aria-labelledby="new-season" data-pond="calm" className="surface-soft mt-14 max-w-2xl p-5 sm:p-7">
+          <h2 id="new-season" className="text-[clamp(2.5rem,4.4vw,4.25rem)]">
+            {title.newSeasons.length === 1 ? 'New season' : 'New seasons'}
+          </h2>
+          <p className="mt-4 mb-4">
+            You have not watched <strong>{formatNumbers(title.newSeasons)}</strong> yet. Going on continues your latest viewing.
+          </p>
+          <GoOn titleId={title.id} name={displayName(title)} newSeasons={title.newSeasons} fallback={viewings} />
+        </section>
+      )}
+      <div ref={viewings} tabIndex={-1} className="mt-14 outline-none">
         <Viewings title={title} />
       </div>
-      {title.kind === 'series' && <Seasons seasons={title.seasons} />}
+      {/* Without a refresh, nothing is known about them. */}
+      {title.kind === 'series' && title.refreshedAt && <Seasons seasons={title.seasons} />}
     </article>
   )
+}
+
+/** When the details were fetched, and whether that was just now. */
+function refreshed({ refreshedAt }: Title, answer?: { posterFailed: boolean }): string {
+  if (answer) return answer.posterFailed ? 'Refreshed, but the poster could not be fetched.' : 'Refreshed just now.'
+  return refreshedAt ? `Refreshed on ${formatDate(refreshedAt)}.` : 'The details are deleted.'
+}
+
+function refreshError(error: Error): string {
+  if (isUnauthorized(error)) return 'Your session has ended. Log in again in another tab, then try again.'
+  return tmdbProblemMessage(error) ?? 'Refreshing failed. Check your connection and try again.'
 }
 
 /** Whether a series goes on. */
@@ -164,7 +200,7 @@ function RemoveButton({ title }: { title: Title }) {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="wrap-anywhere">Remove “{title.name}”?</AlertDialogTitle>
+          <AlertDialogTitle className="wrap-anywhere">Remove “{displayName(title)}”?</AlertDialogTitle>
           <AlertDialogDescription>{belongings} are deleted for good.</AlertDialogDescription>
           {mutation.isError && (
             <p role="alert" className="problem">

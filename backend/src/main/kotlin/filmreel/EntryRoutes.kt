@@ -79,8 +79,8 @@ fun Route.entries(entries: EntryStore, titles: TitleStore, tmdb: Tmdb, sessions:
         if (!call.isOwner(sessions)) return@get call.respond(HttpStatusCode.Unauthorized)
         val series = call.parameters["number"]?.toIntOrNull()?.let { TmdbId(Kind.SERIES, it) }
             ?: return@get call.respond(HttpStatusCode.NotFound)
-        // For a series on the reel, its stored seasons are what an entry is checked against.
-        val stored = titles.ids()[series]?.let { titles.find(it) }
+        // For a series on the reel, its stored seasons are what an entry is checked against, unless they were deleted.
+        val stored = titles.ids()[series]?.let { titles.find(it) }?.takeIf { it.fetchedAt != null }
         val seasons = stored?.details?.seasons ?: when (val answer = tmdb.seasons(series.number)) {
             is TmdbAnswer.Found -> answer.value
             is TmdbAnswer.Failed -> return@get call.respondProblem(answer.problem)

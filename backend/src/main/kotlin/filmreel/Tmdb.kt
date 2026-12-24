@@ -87,6 +87,9 @@ class Tmdb(engine: HttpClientEngine, private val token: String?, private val tim
     // The token goes only where it is sent on purpose, so redirects are not followed.
     private val http = HttpClient(engine) { followRedirects = false }
 
+    /** Whether there is a token, without which it need not be asked. */
+    val isSetUp get() = token != null
+
     /** Finds series and films by name, best match first. */
     suspend fun search(text: String): TmdbAnswer<List<TmdbResult>> = attempt("Searching TMDB") {
         val pages = coroutineScope {

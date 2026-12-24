@@ -130,7 +130,7 @@ async function loadSeasons({ key, tmdbId, lastSeason }: Entry) {
   changeEntry(key, { lookup: 'searching' })
   try {
     const seasons = await getSeasons(tmdbId)
-    changeEntry(key, { seasons, lookup: null, lastSeason: lastSeason ?? suggestedSeason(seasons) })
+    changeEntry(key, { seasons, lookup: null, lastSeason: lastSeason ?? suggestedSeason(seasons, 1) })
   } catch {
     changeEntry(key, { seasons: null, lookup: 'failed' })
   }
@@ -184,6 +184,7 @@ function EntryRow({ entry, already, isSaving, onRemove }: EntryRowProps) {
           <LastSeasonField
             id={`season-${key}`}
             seasons={seasons}
+            first={1}
             value={lastSeason}
             disabled={disabled}
             error={errors.lastSeason}

@@ -3,9 +3,11 @@ import { Link } from 'react-router'
 import { Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
 import { Stars } from '@/components/Rating'
+import { ReelNews } from '@/components/ReelNews'
 import { StatusLabel } from '@/components/StatusLabel'
 import { Button } from '@/components/ui/button'
 import type { ReelTitle } from '@/lib/api'
+import { displayName } from '@/lib/format'
 import { reelQuery } from '@/lib/queries'
 
 export function ReelPage() {
@@ -13,7 +15,10 @@ export function ReelPage() {
   return (
     <Page isHome>
       {reel.data ? (
-        <Titles titles={reel.data} />
+        <>
+          <ReelNews titles={reel.data} />
+          <Titles titles={reel.data} />
+        </>
       ) : (
         reel.isError && (
           <Notice title="The reel could not be loaded">
@@ -53,7 +58,7 @@ function Tile({ title }: { title: ReelTitle }) {
       {/* Koi swim below this as well, so it covers the water. */}
       <div className="surface-deep mt-5 -ml-2 grid w-fit max-w-[calc(100%+0.5rem)] gap-1.5 px-2 py-1.5">
         <h2 className="line-clamp-3 text-[clamp(1.75rem,2.4vw,2.4rem)] leading-[0.95] wrap-anywhere group-hover:underline">
-          {title.name}
+          {displayName(title)}
         </h2>
         {title.status && <StatusLabel status={title.status} />}
         {title.rating && <Stars rating={title.rating} />}

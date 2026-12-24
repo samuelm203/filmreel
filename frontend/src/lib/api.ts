@@ -1,10 +1,22 @@
 export type Kind = 'series' | 'film'
 
-/** Status of a Title or, except for Want to Watch, of a Viewing. */
-export type Status = 'want-to-watch' | 'in-progress' | 'finished'
+/** Status of a Title. A Viewing is only in progress or finished. */
+export type Status = 'want-to-watch' | 'in-progress' | 'finished' | 'waiting'
 
-/** Only the Owner is told the status and the Rating. */
-export type ReelTitle = { id: number; name: string; hasPoster: boolean; status?: Status; rating?: number }
+/** Only the Owner is told more than name and poster, and only the Owner sees a Title without a name. */
+export type ReelTitle = {
+  id: number
+  /** The one given by the Owner, or else the one from TMDB. */
+  name: string | null
+  hasPoster: boolean
+  status?: Status
+  rating?: number
+  /** Whether TMDB no longer has it. */
+  gone?: boolean
+  ownName?: string | null
+  /** The numbers of its New Seasons. */
+  newSeasons?: number[]
+}
 
 /** A season of a series. The ISO dates say when it starts and when all its episodes have aired, if TMDB knows it. */
 export type Season = { number: number; startsOn: string | null; completeOn: string | null; episodes: number }
@@ -20,17 +32,28 @@ export type Stretch = {
   lastSeason: number | null
 }
 
-export type Viewing = { id: number; status: Exclude<Status, 'want-to-watch'>; stretches: Stretch[]; rating?: number }
+export type Viewing = {
+  id: number
+  status: Extract<Status, 'in-progress' | 'finished'>
+  stretches: Stretch[]
+  rating?: number
+  /** The Rating from before going on, to suggest when finishing. */
+  ratingSetAside?: number
+}
 
 /** What the Owner enters about a Viewing. */
 export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>> & { rating?: number | null }
 
 /** What is wrong with the entered details, by field. */
-export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string; rating?: string }
+export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string; rating?: string; name?: string }
 
 export type Title = ReelTitle & {
   status: Status
   kind: Kind
+  /** Its number at TMDB. */
+  tmdbId: number
+  /** When its details were fetched from TMDB; null if they were deleted, because they could not be refreshed for 180 days. */
+  refreshedAt: string | null
   year: number | null
   /** In the words of TMDB. */
   tmdbStatus: string | null
@@ -39,6 +62,7 @@ export type Title = ReelTitle & {
   /** Minutes, of a film only. */
   runtime: number | null
   seasons: Season[]
+  newSeasons: number[]
 }
 
 /** A series or film as the search finds it. The poster is a name the server knows, not an address. */
@@ -119,6 +143,14 @@ export async function saveEntry(entry: NewEntry, key: string): Promise<{ titleId
 
 export const removeTitle = (id: number) => request(`/titles/${id}`, { method: 'DELETE' })
 
+/** Fetches everything about it from TMDB again. The poster may fail without the rest. */
+export const refreshTitle = async (id: number): Promise<{ posterFailed: boolean }> =>
+  (await request(`/titles/${id}/refresh`, { method: 'POST' })).json()
+
+/** Gives a Title a name of the Owner's, or with null the one from TMDB again. */
+export const renameTitle = (id: number, name: string | null) =>
+  request(`/titles/${id}/name`, name === null ? { method: 'DELETE' } : withJson('PUT', { name }))
+
 export async function getViewings(titleId: string): Promise<Viewing[]> {
   const body: { viewings: Viewing[] } = await (await request(`/titles/${encodeURIComponent(titleId)}/viewings`)).json()
   return body.viewings
@@ -126,6 +158,13 @@ export async function getViewings(titleId: string): Promise<Viewing[]> {
 
 export const startViewing = (titleId: number, startedOn: string) =>
   request(`/titles/${titleId}/viewings`, withJson('POST', { startedOn }))
+
+/** Goes on with the latest finished Viewing of a series that has a New Season. */
+export const goOn = (titleId: number, startedOn: string) =>
+  request(`/titles/${titleId}/stretches`, withJson('POST', { startedOn }))
+
+/** Gives up going on. The Viewing is finished as before. */
+export const stopGoingOn = (viewingId: number) => request(`/viewings/${viewingId}/going-on`, { method: 'DELETE' })
 
 /** Records a Viewing that is finished already. */
 export const recordViewing = (titleId: number, details: ViewingDetails) =>

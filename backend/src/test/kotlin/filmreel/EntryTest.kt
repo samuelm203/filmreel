@@ -53,7 +53,7 @@ class EntryTest {
         assertEquals(listOf("2019-08-01 null 4"), owner.recorded(exact.titleId()))
         assertEquals(listOf("2018 null -"), owner.recorded(year.titleId()))
         assertEquals(listOf("2020-07-01 2 5"), owner.recorded(series.titleId()))
-        assertEquals("finished", owner.status(series.titleId()))
+        assertEquals("waiting", owner.status(series.titleId()))
         assertEquals(HttpStatusCode.OK, client.get("/api/titles/${exact.titleId()}/poster").status)
     }
 

@@ -25,8 +25,20 @@ export function formatMinutes(minutes: number): string {
   return [hours && `${hours}\u00a0h`, (rest || !hours) && `${rest}\u00a0min`].filter(Boolean).join('\u00a0')
 }
 
-/** Writes out the seasons of a Stretch, such as Seasons 1 to 3; null for a film and while the last one is not known. */
-export function formatSeasons({ firstSeason, lastSeason }: Stretch): string | null {
-  if (firstSeason === null || lastSeason === null) return null
+/** The name of a Title, also of one whose name was deleted. */
+export const displayName = ({ name }: { name: string | null }) => name ?? 'Without a name'
+
+const list = new Intl.ListFormat('en-GB')
+
+/** Writes out the numbers of New Seasons, which follow each other, such as season 3, seasons 3 and 4 or seasons 3 to 5. */
+export function formatNumbers(seasons: number[]): string {
+  if (seasons.length > 2) return `seasons ${seasons[0]} to ${seasons.at(-1)}`
+  return `${seasons.length === 1 ? 'season' : 'seasons'} ${list.format(seasons.map(String))}`
+}
+
+/** Writes out the seasons of a Stretch, such as Seasons 1 to 3; null for a film and if they are not known. */
+export function formatSeasons({ firstSeason, lastSeason, finishedOn }: Stretch): string | null {
+  if (firstSeason === null) return null
+  if (lastSeason === null) return !finishedOn && firstSeason > 1 ? `From season ${firstSeason}` : null
   return firstSeason === lastSeason ? `Season ${lastSeason}` : `Seasons ${firstSeason} to ${lastSeason}`
 }

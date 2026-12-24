@@ -1,8 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { DateField } from '@/components/DateField'
 import { FinishedOnField } from '@/components/FinishedOnField'
 import { LastSeasonField } from '@/components/LastSeasonField'
 import { RatingInput } from '@/components/Rating'
+import { SavingError } from '@/components/SavingError'
 import { StatusLabel } from '@/components/StatusLabel'
 import {
   AlertDialog,
@@ -14,8 +16,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   ApiError,
   correctStretch,
@@ -24,6 +24,7 @@ import {
   rateViewing,
   recordViewing,
   startViewing,
+  stopGoingOn,
   type FieldErrors,
   type Stretch,
   type Title,
@@ -31,14 +32,19 @@ import {
   type ViewingDetails,
 } from '@/lib/api'
 import { toFinishedOn } from '@/lib/finished-on'
-import { formatDate, formatSeasons, today } from '@/lib/format'
-import { reelQuery, titleQuery, viewingsQuery } from '@/lib/queries'
-import { suggestedSeason } from '@/lib/seasons'
+import { formatDate, formatNumbers, formatSeasons, today } from '@/lib/format'
+import { viewingsQuery } from '@/lib/queries'
+import { startedSeasons, suggestedSeason } from '@/lib/seasons'
+import { useTitleMutation } from '@/lib/title-mutation'
 
 /** What the Owner is asked about in the dialog. */
 type Task = DetailsTask | { kind: 'delete'; viewing: Viewing }
 /** Marking as watched and recording a past Viewing differ only in whether today is suggested. */
-type DetailsTask = { kind: 'start' | 'watched' | 'record' } | { kind: 'finish' | 'correct'; viewing: Viewing }
+type DetailsTask =
+  | { kind: 'start' | 'watched' | 'record' }
+  | { kind: 'finish'; viewing: Viewing }
+  /** The number says which Stretch, counted from 1. */
+  | { kind: 'correct'; viewing: Viewing; number: number }
 
 /** One request of the Owner. It stays after closing, so the dialog keeps its content while it fades out. */
 type Dialog = { request: number; task: Task; open: boolean }
@@ -59,12 +65,15 @@ export function Viewings({ title }: { title: Title }) {
   const ask = (task: Task) => show(++lastRequest.current, task, document.activeElement)
 
   /** Starts from the current details, because those on the page may have been corrected elsewhere. Fails if they can't be loaded. */
-  async function askForCorrection(viewingId: number) {
+  async function askForCorrection(viewingId: number, number: number) {
     const request = ++lastRequest.current
     const openedBy = document.activeElement
     const { data } = await viewings.refetch({ throwOnError: true })
     const viewing = data?.find(({ id }) => id === viewingId)
-    if (viewing && request === lastRequest.current) show(request, { kind: 'correct', viewing }, openedBy)
+    // Someone may also have given up going on with it.
+    if (viewing?.stretches[number - 1] && request === lastRequest.current) {
+      show(request, { kind: 'correct', viewing, number }, openedBy)
+    }
   }
 
   /** Closes the dialog of one request, but not a later one that was opened while the first was still saving. */
@@ -96,11 +105,14 @@ export function Viewings({ title }: { title: Title }) {
           {list.every((viewing) => viewing.status === 'finished') && (
             <>
               <Button variant="outline" onClick={() => ask({ kind: 'start' })}>
-                {list.length > 0 ? 'Watch again' : 'Start watching'}
+                {startLabel(title)}
               </Button>
-              <Button variant="outline" onClick={() => ask({ kind: 'watched' })}>
-                Mark as watched
-              </Button>
+              {/* With a New Season, this would look like the way to say that it was watched. */}
+              {title.newSeasons.length === 0 && (
+                <Button variant="outline" onClick={() => ask({ kind: 'watched' })}>
+                  Mark as watched
+                </Button>
+              )}
             </>
           )}
           <Button variant="outline" onClick={() => ask({ kind: 'record' })}>
@@ -115,9 +127,21 @@ export function Viewings({ title }: { title: Title }) {
           {list.map((viewing) => (
             <li key={viewing.id} className="py-5 last:pb-0">
               <StatusLabel status={viewing.status} />
-              {viewing.stretches.map((stretch, index) => (
-                <StretchDetails key={index} stretch={stretch} />
-              ))}
+              {viewing.stretches.length === 1 ? (
+                <StretchDetails stretch={viewing.stretches[0]} />
+              ) : (
+                <ol aria-label="Stretches" className="my-2 grid gap-3">
+                  {viewing.stretches.map((stretch, index) => (
+                    <li key={index} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-l-3 pl-3">
+                      <StretchDetails stretch={stretch} />
+                      <EditButton
+                        label={`Edit stretch ${index + 1}`}
+                        open={() => askForCorrection(viewing.id, index + 1)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              )}
               {viewing.status === 'finished' && <ViewingRating titleId={title.id} viewing={viewing} />}
               <Controls viewing={viewing} ask={ask} askForCorrection={askForCorrection} />
             </li>
@@ -137,7 +161,7 @@ export function Viewings({ title }: { title: Title }) {
             (dialog.task.kind === 'delete' ? (
               <DeleteViewing
                 key={dialog.request}
-                title={title}
+                titleId={title.id}
                 viewing={dialog.task.viewing}
                 close={() => close(dialog.request)}
               />
@@ -172,7 +196,7 @@ function StretchDetails({ stretch }: { stretch: Stretch }) {
 
 function ViewingRating({ titleId, viewing }: { titleId: number; viewing: Viewing }) {
   // One after another, so that the last choice wins however fast the arrow keys move through the stars.
-  const mutation = useViewingMutation(
+  const mutation = useTitleMutation(
     titleId,
     (rating: number | null) => rateViewing(viewing.id, rating),
     undefined,
@@ -196,7 +220,7 @@ function ViewingRating({ titleId, viewing }: { titleId: number; viewing: Viewing
         rating={chosen === undefined ? (viewing.rating ?? null) : chosen}
         onChange={rate}
       />
-      {mutation.isError && <ErrorMessage error={mutation.error} className="mt-2" />}
+      {mutation.isError && <SavingError error={mutation.error} className="mt-2" />}
     </>
   )
 }
@@ -204,31 +228,38 @@ function ViewingRating({ titleId, viewing }: { titleId: number; viewing: Viewing
 type ControlsProps = {
   viewing: Viewing
   ask: (task: Task) => void
-  askForCorrection: (viewingId: number) => Promise<void>
+  askForCorrection: (viewingId: number, number: number) => Promise<void>
 }
 
 function Controls({ viewing, ask, askForCorrection }: ControlsProps) {
   const inProgress = viewing.status === 'in-progress'
-  const editing = useMutation({ mutationFn: () => askForCorrection(viewing.id) })
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {inProgress && (
+        <Button size="sm" onClick={() => ask({ kind: 'finish', viewing })}>
+          Finish
+        </Button>
+      )}
+      {/* Of several Stretches, each has its own. */}
+      {viewing.stretches.length === 1 && <EditButton open={() => askForCorrection(viewing.id, 1)} />}
+      <Button size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
+        {inProgress ? 'Give up' : 'Delete'}
+      </Button>
+    </div>
+  )
+}
 
+/** Opens the correction of a Stretch once its current details are loaded. */
+function EditButton({ label, open }: { label?: string; open: () => Promise<void> }) {
+  const editing = useMutation({ mutationFn: open })
   return (
     <>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {inProgress && (
-          <Button size="sm" onClick={() => ask({ kind: 'finish', viewing })}>
-            Finish
-          </Button>
-        )}
-        {/* Not disabled while loading, because that would take the keyboard focus away. */}
-        <Button size="sm" variant="outline" onClick={() => !editing.isPending && editing.mutate()}>
-          Edit
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
-          {inProgress ? 'Give up' : 'Delete'}
-        </Button>
-      </div>
+      {/* Not disabled while loading, because that would take the keyboard focus away. */}
+      <Button size="sm" variant="outline" aria-label={label} onClick={() => !editing.isPending && editing.mutate()}>
+        Edit
+      </Button>
       {editing.isError && (
-        <p role="alert" className="problem mt-2">
+        <p role="alert" className="problem order-last basis-full">
           The current details could not be loaded. Try again.
         </p>
       )}
@@ -236,8 +267,13 @@ function Controls({ viewing, ask, askForCorrection }: ControlsProps) {
   )
 }
 
+/** Watching a series again is not the same as going on with it, so its button says from where. */
+function startLabel({ kind, status }: Title): string {
+  if (status === 'want-to-watch') return 'Start watching'
+  return kind === 'series' ? 'Watch again from the start' : 'Watch again'
+}
+
 const headings = {
-  start: 'Start watching',
   watched: 'Mark as watched',
   record: 'Add a past viewing',
   finish: 'Finish this viewing',
@@ -250,24 +286,42 @@ const descriptions = {
   finish: 'When did you finish this title?',
   correct: 'Correct when you watched this title.',
 }
+
+function heading(title: Title, task: DetailsTask): string {
+  if (task.kind === 'start') return startLabel(title)
+  if (task.kind === 'correct' && task.viewing.stretches.length > 1) return `Edit stretch ${task.number} of this viewing`
+  return headings[task.kind]
+}
+
+/** Says for a series watched before what is easily mistaken for going on with it. */
+function description(title: Title, { kind }: DetailsTask): string {
+  const isNew = kind === 'start' || kind === 'watched' || kind === 'record'
+  if (!isNew || title.kind === 'film' || title.status === 'want-to-watch') return descriptions[kind]
+  const goOn = title.newSeasons.length > 0 ? ` To watch only what is new, go on with ${formatNumbers(title.newSeasons)} instead.` : ''
+  return `This is a new viewing that begins with season 1.${goOn} ${descriptions[kind]}`
+}
+
 const submitLabels = { start: 'Start', watched: 'Mark as watched', record: 'Add viewing', finish: 'Finish', correct: 'Save' }
 
 function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; close: () => void }) {
   const viewing = 'viewing' in task ? task.viewing : null
-  const stretch = viewing?.stretches.at(-1)
+  const index = task.kind === 'correct' ? task.number - 1 : -1
+  const stretch = viewing?.stretches.at(index)
+  const firstSeason = stretch?.firstSeason ?? 1
+  const later = task.kind === 'correct' ? task.viewing.stretches.slice(task.number) : []
   // What is recorded so far, as opposed to what is suggested.
   const recorded = task.kind === 'correct' ? stretch : undefined
   const [startedOn, setStartedOn] = useState(() => (task.kind === 'start' ? today() : (recorded?.startedOn ?? '')))
   const [finishedOn, setFinishedOn] = useState(() =>
     toFinishedOn(task.kind === 'finish' || task.kind === 'watched' ? today() : (recorded?.finishedOn ?? null)),
   )
-  const [lastSeason, setLastSeason] = useState(() => (recorded?.finishedOn ? recorded.lastSeason : suggestedSeason(title.seasons)))
-  const [rating, setRating] = useState<number | null>(null)
+  const [lastSeason, setLastSeason] = useState(() => (recorded?.finishedOn ? recorded.lastSeason : suggestedSeason(title.seasons, firstSeason)))
+  const [rating, setRating] = useState<number | null>(viewing?.ratingSetAside ?? null)
   const [incomplete, setIncomplete] = useState<FieldErrors>({})
   const isNew = task.kind === 'watched' || task.kind === 'record'
   // A Viewing that was finished may lack its start date, both when it is recorded and when it is corrected.
   const startOptional = isNew || (task.kind === 'correct' && !recorded?.startedOn)
-  const mutation = useViewingMutation(
+  const mutation = useTitleMutation(
     title.id,
     () => {
       if (task.kind === 'start') return startViewing(title.id, startedOn)
@@ -277,7 +331,7 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
         lastSeason: showsSeason ? lastSeason : null,
       }
       if (task.kind === 'finish') return finishViewing(task.viewing.id, { ...details, rating })
-      if (task.kind === 'correct') return correctStretch(task.viewing.id, task.viewing.stretches.length, details)
+      if (task.kind === 'correct') return correctStretch(task.viewing.id, task.number, details)
       return recordViewing(title.id, { ...details, rating })
     },
     close,
@@ -288,6 +342,10 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
   // The error covers a Viewing that was finished elsewhere after the form was opened.
   const showsFinish = isNew || task.kind === 'finish' || !!recorded?.finishedOn || !!errors.finishedOn
   const showsSeason = title.kind === 'series' && showsFinish
+  // The next Stretch follows on by itself, but needs at least one season.
+  const end = later.find((each) => each.lastSeason !== null)?.lastSeason ?? startedSeasons(title.seasons).at(-1)?.number
+  const limit = later.length > 0 && end ? end - 1 : undefined
+  const movesNext = later.length > 0 && lastSeason !== null && lastSeason !== recorded?.lastSeason
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -305,8 +363,8 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4">
       <AlertDialogHeader>
-        <AlertDialogTitle>{headings[task.kind]}</AlertDialogTitle>
-        <AlertDialogDescription>{descriptions[task.kind]}</AlertDialogDescription>
+        <AlertDialogTitle>{heading(title, task)}</AlertDialogTitle>
+        <AlertDialogDescription>{description(title, task)}</AlertDialogDescription>
       </AlertDialogHeader>
       {showsStart && (
         <DateField
@@ -336,7 +394,10 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
       {showsSeason && (
         <LastSeasonField
           id="lastSeason"
-          seasons={title.seasons}
+          seasons={title.refreshedAt ? title.seasons : null}
+          first={firstSeason}
+          limit={limit}
+          hint={movesNext ? `The next stretch then begins with season ${lastSeason + 1}.` : undefined}
           value={lastSeason}
           recorded={recorded?.finishedOn ? recorded.lastSeason : undefined}
           error={errors.lastSeason}
@@ -349,10 +410,11 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
       {(isNew || task.kind === 'finish') && (
         <div>
           <p aria-hidden>Rating (optional)</p>
+          {viewing?.ratingSetAside && <p className="text-sm">Suggested is the one from before you went on.</p>}
           <RatingInput name="rating" context="(optional)" rating={rating} onChange={setRating} />
         </div>
       )}
-      {mutation.isError && Object.keys(errors).length === 0 && <ErrorMessage error={mutation.error} />}
+      {mutation.isError && Object.keys(errors).length === 0 && <SavingError error={mutation.error} />}
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <Button type="submit" disabled={mutation.isPending}>
@@ -363,58 +425,30 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
   )
 }
 
-type DateFieldProps = {
-  id: string
-  label: string
-  value: string
-  error?: string
-  optional?: boolean
-  onChange: (value: string) => void
-}
-
-function DateField({ id, label, value, error, optional, onChange }: DateFieldProps) {
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={id}
-        type="date"
-        required={!optional}
-        max={today()}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
-      {error && (
-        <p id={`${id}-error`} role="alert" className="problem">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** Deletes a Viewing. For one in progress, this is how the Owner gives up on it. */
-function DeleteViewing({ title, viewing, close }: { title: Title; viewing: Viewing; close: () => void }) {
-  const mutation = useViewingMutation(title.id, () => deleteViewing(viewing.id), close)
+/** Deletes a Viewing. For one in progress, this is how the Owner gives up on it, or only on going on with it. */
+function DeleteViewing({ titleId, viewing, close }: { titleId: number; viewing: Viewing; close: () => void }) {
   const inProgress = viewing.status === 'in-progress'
-  const { startedOn } = viewing.stretches[0]
-  const { finishedOn } = viewing.stretches[viewing.stretches.length - 1]
+  const previous = inProgress ? viewing.stretches.at(-2) : undefined
+  const mutation = useTitleMutation(titleId, () => (previous ? stopGoingOn(viewing.id) : deleteViewing(viewing.id)), close)
+  const { startedOn, finishedOn } = viewing.stretches[viewing.stretches.length - 1]
 
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>{inProgress ? 'Give up this viewing?' : 'Delete this viewing?'}</AlertDialogTitle>
+        <AlertDialogTitle>
+          {previous ? 'Give up going on?' : inProgress ? 'Give up this viewing?' : 'Delete this viewing?'}
+        </AlertDialogTitle>
         <AlertDialogDescription>
-          The viewing you {finishedOn ? `finished ${whenever(finishedOn)}` : `started ${whenever(startedOn!)}`} is deleted for good.
-          The title stays on the reel.
+          {previous
+            ? `Only the stretch you started ${whenever(startedOn!)} is deleted. The viewing is then finished as before, ` +
+              `${whenever(previous.finishedOn!)}, ${viewing.ratingSetAside ? 'with its rating' : 'without a rating'}.`
+            : `The viewing you ${finishedOn ? `finished ${whenever(finishedOn)}` : `started ${whenever(startedOn!)}`} is deleted ` +
+              `for good${viewing.stretches.length > 1 ? ', with all its stretches' : ''}. The title stays on the reel.`}
         </AlertDialogDescription>
-        {mutation.isError && <ErrorMessage error={mutation.error} />}
+        {mutation.isError && <SavingError error={mutation.error} />}
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel>Keep viewing</AlertDialogCancel>
+        <AlertDialogCancel>{previous ? 'Keep going on' : 'Keep viewing'}</AlertDialogCancel>
         <Button disabled={mutation.isPending} onClick={() => mutation.mutate()}>
           {inProgress ? 'Give up' : 'Delete viewing'}
         </Button>
@@ -425,47 +459,3 @@ function DeleteViewing({ title, viewing, close }: { title: Title; viewing: Viewi
 
 /** Such as on 5 January 2026, or in 2026. */
 const whenever = (date: string) => `${date.length === 4 ? 'in' : 'on'} ${formatDate(date)}`
-
-/** Saves a change to a Viewing and refreshes everything that shows it before calling [onDone]. */
-function useViewingMutation<T = void>(
-  titleId: number,
-  save: (input: T) => Promise<unknown>,
-  onDone?: () => void,
-  scope?: string,
-) {
-  const queryClient = useQueryClient()
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: titleQuery(String(titleId)).queryKey }),
-      queryClient.invalidateQueries({ queryKey: reelQuery.queryKey }),
-    ])
-  return useMutation({
-    mutationFn: save,
-    // Mutations of the same scope wait for each other.
-    scope: scope ? { id: scope } : undefined,
-    onSuccess: async () => {
-      await refresh()
-      onDone?.()
-    },
-    // The server may have refused because the Viewing was changed elsewhere in the meantime.
-    onError: (error) => {
-      if (error instanceof ApiError) void refresh()
-    },
-  })
-}
-
-function ErrorMessage({ error, className = '' }: { error: Error; className?: string }) {
-  return (
-    <p role="alert" className={`problem ${className}`}>
-      {errorText(error)}
-    </p>
-  )
-}
-
-function errorText(error: Error): string {
-  const status = error instanceof ApiError ? error.status : null
-  if (status === 401) return 'Your session has ended. Log in again in another tab, then try again.'
-  if (status === 404) return 'This is no longer on the reel.'
-  if (status === 409) return 'This does not fit the current state of the viewings. They may have changed in another tab.'
-  return 'Saving failed. Check your connection and try again.'
-}

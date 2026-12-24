@@ -19,7 +19,8 @@ data class TmdbId(val kind: Kind, val number: Int)
 
 /** What TMDB knows about a Title. */
 data class TitleDetails(
-    val name: String,
+    /** Null only if it was deleted, because it could not be refreshed for too long. */
+    val name: String?,
     val year: Int?,
     /** In the words of TMDB. */
     val status: String?,

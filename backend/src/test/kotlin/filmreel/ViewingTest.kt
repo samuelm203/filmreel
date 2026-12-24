@@ -26,18 +26,6 @@ private fun fake(vararg series: Pair<Int, String>) = FakeTmdb(
     *series.map { (number, seasons) -> "/3/tv/$number" to seriesAnswer(seasons) }.toTypedArray(),
 )
 
-/** Seasons are written as their number, the date of the season and those of its episodes, such as 1:2020-01-01:2020-01-01. */
-private fun seriesAnswer(seasons: String): Answer {
-    fun date(text: String) = if (text == "-") "null" else "\"$text\""
-    val each = seasons.split(" ").filter { it.isNotEmpty() }.map { it.split(":") }
-    val listed = each.joinToString(",") { """{"season_number":${it[0]},"air_date":${date(it[1])}}""" }
-    val details = each.joinToString("") { season ->
-        val episodes = season.drop(2).withIndex().joinToString(",") { (index, on) -> """{"episode_number":${index + 1},"air_date":${date(on)}}""" }
-        ""","season/${season[0]}":{"episodes":[$episodes]}"""
-    }
-    return answer("""{"name":"Series","seasons":[$listed]$details}""")
-}
-
 suspend fun Owner.start(title: Long, on: String = "2025-03-01") = post("/api/titles/$title/viewings", """{"startedOn":"$on"}""")
 suspend fun Owner.finish(viewing: Long, on: String = "2025-04-01", more: String = "") =
     post("/api/viewings/$viewing/finish", """{"finishedOn":"$on"$more}""")

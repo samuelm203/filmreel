@@ -1,7 +1,7 @@
 import { ApiError, type TmdbProblem } from '@/lib/api'
 
 const messages: Record<TmdbProblem, string> = {
-  'not-set-up': 'The search is not set up. The server needs a token from TMDB, as the README explains.',
+  'not-set-up': 'TMDB is not set up. The server needs a token, as the README explains.',
   refused: 'TMDB does not accept the token of this server.',
   busy: 'TMDB limits how often it can be asked. Try again in a minute.',
   'not-found': 'TMDB no longer has this title.',

@@ -41,4 +41,4 @@ The one person whose reel this is and who alone can change it.
 _Avoid_: User, admin
 
 **Visitor**:
-Anyone looking at the reel who is not the Owner. Visitors see the poster and name of every Title, and nothing else.
+Anyone looking at the reel who is not the Owner. Visitors see the poster and name of every Title, and nothing else. A Title that has lost its name is hidden from them.

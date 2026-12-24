@@ -16,6 +16,12 @@ data class Viewing(
     val finishedOn get() = stretches.last().finishedOn
     val isInProgress get() = finishedOn == null
     val rating get() = givenRating.takeUnless { isInProgress }
+
+    /** Up to which season of a series this Viewing has got; 0 if that of none is known. */
+    val lastSeasonCovered get() = stretches.mapNotNull { it.lastSeason }.maxOrNull() ?: 0
+
+    /** Whether it was finished before and is now in progress again, with new seasons. */
+    val isGoingOn get() = isInProgress && stretches.size > 1
 }
 
 /** A part of a Viewing watched without a break between seasons. Without a finish it is in progress. */
@@ -35,18 +41,37 @@ enum class Status {
     @SerialName("want-to-watch") WANT_TO_WATCH,
     @SerialName("in-progress") IN_PROGRESS,
     @SerialName("finished") FINISHED,
+
+    /** Of a series only: finished, but the series goes on. */
+    @SerialName("waiting") WAITING,
 }
 
 fun Viewing.status() = if (isInProgress) Status.IN_PROGRESS else Status.FINISHED
 
-/** Status of a Title with these Viewings: one in progress counts before any finished ones. */
-fun List<Viewing>.titleStatus() = (find { it.isInProgress } ?: firstOrNull())?.status() ?: Status.WANT_TO_WATCH
+/** Status of the [title] these Viewings belong to: one in progress counts before any finished ones. */
+fun List<Viewing>.titleStatus(title: Title): Status = when {
+    isEmpty() -> Status.WANT_TO_WATCH
+    any { it.isInProgress } -> Status.IN_PROGRESS
+    title.details.goesOn(title.tmdbId.kind) == true -> Status.WAITING
+    else -> Status.FINISHED
+}
 
 /** The latest finished of these Viewings, given newest first. */
 fun List<Viewing>.latestFinished() = firstOrNull { !it.isInProgress }
 
 /** The Rating a Title with these Viewings shows, given newest first. */
 fun List<Viewing>.titleRating() = latestFinished()?.rating
+
+/**
+ * The seasons of a series that have started airing by [today] and come after those of the latest finished Viewing, given
+ * newest first. There are none for a series that is in progress or was never finished.
+ */
+fun List<Viewing>.newSeasons(title: Title, today: LocalDate): List<Int> {
+    val covered = if (any { it.isInProgress }) null else latestFinished()?.lastSeasonCovered
+    val latest = title.details.seasons.latestStarted(today)
+    if (covered == null || latest == null) return emptyList()
+    return title.details.seasons.map { it.number }.filter { it in covered + 1..latest }
+}
 
 /** Of finished Viewings, the later is the one finished later or, if that is equal, added later. */
 private val byFinish = compareBy<Viewing> { it.finishedOn }.thenBy { it.id }

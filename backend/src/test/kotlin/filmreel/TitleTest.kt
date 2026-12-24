@@ -45,8 +45,9 @@ class TitleTest {
 
             assertEquals(
                 Json.parseToJsonElement(
-                    """{"id":${added.id()},"kind":"film","name":"Dune","year":2021,"status":"want-to-watch","tmdbStatus":"Released","goesOn":null,
-                        "runtime":155,"hasPoster":true,"seasons":[]}""",
+                    """{"id":${added.id()},"kind":"film","tmdbId":438631,"name":"Dune","ownName":null,"gone":false,
+                        "refreshedAt":"2026-01-01T12:00:00Z","year":2021,"status":"want-to-watch","tmdbStatus":"Released","goesOn":null,
+                        "runtime":155,"hasPoster":true,"seasons":[],"newSeasons":[]}""",
                 ),
                 owner.get("/api/titles/${added.id()}").json(),
             )
@@ -75,9 +76,10 @@ class TitleTest {
 
             assertEquals(
                 Json.parseToJsonElement(
-                    """{"id":$id,"kind":"series","name":"Breaking Bad","year":2001,"status":"want-to-watch","tmdbStatus":"Returning Series","goesOn":true,"runtime":null,
+                    """{"id":$id,"kind":"series","tmdbId":1396,"name":"Breaking Bad","ownName":null,"gone":false,
+                        "refreshedAt":"2026-01-01T12:00:00Z","year":2001,"status":"want-to-watch","tmdbStatus":"Returning Series","goesOn":true,"runtime":null,
                         "hasPoster":false,"seasons":[{"number":1,"startsOn":"2001-01-01","completeOn":null,"episodes":4},
-                        {"number":2,"startsOn":"2002-01-01","completeOn":null,"episodes":0}]}""",
+                        {"number":2,"startsOn":"2002-01-01","completeOn":null,"episodes":0}],"newSeasons":[]}""",
                 ),
                 owner.get("/api/titles/$id").json(),
             )
