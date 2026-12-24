@@ -1,8 +1,9 @@
 # The server
 
-These scripts run filmreel at `filmreel.samuelming.ch` on a free Oracle Cloud server, as
-[Bookshelf](https://github.com/samuelm203/bookshelf/tree/main/deploy) does. They work on the server of Bookshelf and on
-one of its own, and `setup.sh` finds out by itself which it is:
+filmreel runs at <https://filmreel.samuelming.ch> on the free Oracle Cloud server of
+[Bookshelf](https://github.com/samuelm203/bookshelf/tree/main/deploy), see
+[ADR 0004](../docs/adr/0004-share-the-server-of-bookshelf.md). The scripts also work on a server of its own, and
+`setup.sh` finds out by itself which it is:
 
 - **Beside Bookshelf:** only one program can have ports 80 and 443, so the Caddy of Bookshelf also passes on the
   requests for filmreel. Everything else is separate, so either can fail or be updated without the other.
@@ -29,8 +30,9 @@ not start is replaced by the one before it. Changes to the database are not undo
    sudo bash setup-filmreel.sh filmreel.samuelming.ch
    ```
 
-5. **Beside Bookshelf only.** Its Caddy has to pass on requests for filmreel to `filmreel:8080`. This is changed in the
-   repository of Bookshelf, because its nightly update would overwrite a change on the server.
+5. **Beside Bookshelf only.** Its Caddy has to pass on requests for filmreel to `filmreel:8080`. This is in the
+   `Caddyfile` in the repository of Bookshelf, because its nightly update would overwrite a change on the server. Caddy
+   reads that file only when it starts: `sudo docker restart bookshelf-caddy-1`.
 
 Then open the site and log in at `/login`.
 
