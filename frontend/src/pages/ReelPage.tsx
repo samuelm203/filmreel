@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
+import { Stars } from '@/components/Rating'
 import { StatusLabel } from '@/components/StatusLabel'
 import { Button } from '@/components/ui/button'
 import type { ReelTitle } from '@/lib/api'
@@ -55,6 +56,7 @@ function Tile({ title }: { title: ReelTitle }) {
           {title.name}
         </h2>
         {title.status && <StatusLabel status={title.status} />}
+        {title.rating && <Stars rating={title.rating} />}
       </div>
     </>
   )

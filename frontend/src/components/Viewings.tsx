@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FinishedOnField } from '@/components/FinishedOnField'
 import { LastSeasonField } from '@/components/LastSeasonField'
+import { RatingInput } from '@/components/Rating'
 import { StatusLabel } from '@/components/StatusLabel'
 import {
   AlertDialog,
@@ -20,6 +21,7 @@ import {
   correctStretch,
   deleteViewing,
   finishViewing,
+  rateViewing,
   recordViewing,
   startViewing,
   type FieldErrors,
@@ -116,6 +118,7 @@ export function Viewings({ title }: { title: Title }) {
               {viewing.stretches.map((stretch, index) => (
                 <StretchDetails key={index} stretch={stretch} />
               ))}
+              {viewing.status === 'finished' && <ViewingRating titleId={title.id} viewing={viewing} />}
               <Controls viewing={viewing} ask={ask} askForCorrection={askForCorrection} />
             </li>
           ))}
@@ -164,6 +167,37 @@ function StretchDetails({ stretch }: { stretch: Stretch }) {
       )}
       {seasons && <span>{seasons}</span>}
     </p>
+  )
+}
+
+function ViewingRating({ titleId, viewing }: { titleId: number; viewing: Viewing }) {
+  // One after another, so that the last choice wins however fast the arrow keys move through the stars.
+  const mutation = useViewingMutation(
+    titleId,
+    (rating: number | null) => rateViewing(viewing.id, rating),
+    undefined,
+    `rating-${viewing.id}`,
+  )
+  // Shown until it is saved. Kept here, because the mutation reports itself only after the click was drawn.
+  const [chosen, setChosen] = useState<number | null>()
+  const finishedOn = viewing.stretches.at(-1)?.finishedOn
+
+  function rate(rating: number | null) {
+    setChosen(rating)
+    // Only called for the latest choice.
+    mutation.mutate(rating, { onSettled: () => setChosen(undefined) })
+  }
+
+  return (
+    <>
+      <RatingInput
+        name={`rating-${viewing.id}`}
+        context={finishedOn ? `for the viewing finished ${whenever(finishedOn)}` : ''}
+        rating={chosen === undefined ? (viewing.rating ?? null) : chosen}
+        onChange={rate}
+      />
+      {mutation.isError && <ErrorMessage error={mutation.error} className="mt-2" />}
+    </>
   )
 }
 
@@ -228,6 +262,7 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
     toFinishedOn(task.kind === 'finish' || task.kind === 'watched' ? today() : (recorded?.finishedOn ?? null)),
   )
   const [lastSeason, setLastSeason] = useState(() => (recorded?.finishedOn ? recorded.lastSeason : suggestedSeason(title.seasons)))
+  const [rating, setRating] = useState<number | null>(null)
   const [incomplete, setIncomplete] = useState<FieldErrors>({})
   const isNew = task.kind === 'watched' || task.kind === 'record'
   // A Viewing that was finished may lack its start date, both when it is recorded and when it is corrected.
@@ -241,9 +276,9 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
         finishedOn: showsFinish ? finishedOn.text : null,
         lastSeason: showsSeason ? lastSeason : null,
       }
-      if (task.kind === 'finish') return finishViewing(task.viewing.id, details)
+      if (task.kind === 'finish') return finishViewing(task.viewing.id, { ...details, rating })
       if (task.kind === 'correct') return correctStretch(task.viewing.id, task.viewing.stretches.length, details)
-      return recordViewing(title.id, details)
+      return recordViewing(title.id, { ...details, rating })
     },
     close,
   )
@@ -310,6 +345,12 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
             forgetErrors()
           }}
         />
+      )}
+      {(isNew || task.kind === 'finish') && (
+        <div>
+          <p aria-hidden>Rating (optional)</p>
+          <RatingInput name="rating" context="(optional)" rating={rating} onChange={setRating} />
+        </div>
       )}
       {mutation.isError && Object.keys(errors).length === 0 && <ErrorMessage error={mutation.error} />}
       <AlertDialogFooter>
@@ -386,7 +427,12 @@ function DeleteViewing({ title, viewing, close }: { title: Title; viewing: Viewi
 const whenever = (date: string) => `${date.length === 4 ? 'in' : 'on'} ${formatDate(date)}`
 
 /** Saves a change to a Viewing and refreshes everything that shows it before calling [onDone]. */
-function useViewingMutation<T = void>(titleId: number, save: (input: T) => Promise<unknown>, onDone?: () => void) {
+function useViewingMutation<T = void>(
+  titleId: number,
+  save: (input: T) => Promise<unknown>,
+  onDone?: () => void,
+  scope?: string,
+) {
   const queryClient = useQueryClient()
   const refresh = () =>
     Promise.all([
@@ -395,6 +441,8 @@ function useViewingMutation<T = void>(titleId: number, save: (input: T) => Promi
     ])
   return useMutation({
     mutationFn: save,
+    // Mutations of the same scope wait for each other.
+    scope: scope ? { id: scope } : undefined,
     onSuccess: async () => {
       await refresh()
       onDone?.()

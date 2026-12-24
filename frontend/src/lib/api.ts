@@ -3,8 +3,8 @@ export type Kind = 'series' | 'film'
 /** Status of a Title or, except for Want to Watch, of a Viewing. */
 export type Status = 'want-to-watch' | 'in-progress' | 'finished'
 
-/** Only the Owner is told the status. */
-export type ReelTitle = { id: number; name: string; hasPoster: boolean; status?: Status }
+/** Only the Owner is told the status and the Rating. */
+export type ReelTitle = { id: number; name: string; hasPoster: boolean; status?: Status; rating?: number }
 
 /** A season of a series. The ISO dates say when it starts and when all its episodes have aired, if TMDB knows it. */
 export type Season = { number: number; startsOn: string | null; completeOn: string | null; episodes: number }
@@ -20,10 +20,10 @@ export type Stretch = {
   lastSeason: number | null
 }
 
-export type Viewing = { id: number; status: Exclude<Status, 'want-to-watch'>; stretches: Stretch[] }
+export type Viewing = { id: number; status: Exclude<Status, 'want-to-watch'>; stretches: Stretch[]; rating?: number }
 
 /** What the Owner enters about a Viewing. */
-export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>>
+export type ViewingDetails = Partial<Pick<Stretch, 'startedOn' | 'finishedOn' | 'lastSeason'>> & { rating?: number | null }
 
 /** What is wrong with the entered details, by field. */
 export type FieldErrors = { q?: string; startedOn?: string; finishedOn?: string; lastSeason?: string }
@@ -120,6 +120,9 @@ export const finishViewing = (id: number, details: ViewingDetails) => request(`/
 /** Corrects a Stretch by its place in the Viewing, counted from 1. */
 export const correctStretch = (viewingId: number, number: number, details: ViewingDetails) =>
   request(`/viewings/${viewingId}/stretches/${number}`, withJson('PUT', details))
+
+export const rateViewing = (id: number, rating: number | null) =>
+  request(`/viewings/${id}/rating`, rating === null ? { method: 'DELETE' } : withJson('PUT', { rating }))
 
 export const deleteViewing = (id: number) => request(`/viewings/${id}`, { method: 'DELETE' })
 

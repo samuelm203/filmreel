@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { OwnerPage } from '@/components/OwnerPage'
 import { Notice } from '@/components/Page'
 import { Poster } from '@/components/Poster'
+import { Stars } from '@/components/Rating'
 import { StatusLabel } from '@/components/StatusLabel'
 import {
   AlertDialog,
@@ -80,8 +81,9 @@ function TitleView({ title }: { title: Title }) {
           <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
           {title.runtime && <p className="mt-1">{formatMinutes(title.runtime)}</p>}
           {title.goesOn !== null && <p className="mt-1">{outlook(title)}</p>}
-          <div className="mt-3">
+          <div className="mt-3 grid gap-2">
             <StatusLabel status={title.status} />
+            {title.rating && <Stars rating={title.rating} />}
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <RemoveButton title={title} />
@@ -134,7 +136,7 @@ function RemoveButton({ title }: { title: Title }) {
     'The title',
     'its details',
     ...(title.hasPoster ? ['its poster'] : []),
-    ...(title.status === 'want-to-watch' ? [] : ['all its viewings']),
+    ...(title.status === 'want-to-watch' ? [] : ['all its viewings with their ratings']),
   ])
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
