@@ -1,0 +1,9 @@
+# On the server of Bookshelf, whose Caddy reaches filmreel through the network it shares with its own app.
+services:
+  filmreel:
+    networks: [bookshelf]
+
+networks:
+  bookshelf:
+    name: bookshelf_default
+    external: true

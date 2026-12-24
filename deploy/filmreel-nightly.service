@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up and update filmreel
+# On a shared server after the job of Bookshelf, should both be due when the server starts.
+After=docker.service network-online.target bookshelf-nightly.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/filmreel/deploy/nightly.sh
