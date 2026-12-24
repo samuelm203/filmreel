@@ -14,4 +14,4 @@ Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/
 
 ### Hosting
 
-Not deployed yet; `main` publishes an image. See `docs/agents/hosting.md`.
+The free Oracle Cloud server of Bookshelf, which deploys `main` every night. See `docs/agents/hosting.md`.
