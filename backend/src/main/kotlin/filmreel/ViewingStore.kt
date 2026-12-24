@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
 import java.time.LocalDate
 
@@ -28,6 +29,7 @@ sealed interface ViewingChange {
 private object ViewingRows : Table("viewing") {
     val id = long("id").autoIncrement()
     val titleId = long("title_id")
+    val rating = integer("rating").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -57,17 +59,26 @@ class ViewingStore(private val database: Database, private val clock: Clock) {
     }
 
     /** Records a Viewing that is finished already and so does not get in the way of one in progress. */
-    suspend fun record(titleId: Long, startedOn: LocalDate?, finishedOn: FinishDate, lastSeason: Int?): ViewingChange =
-        database.query {
-            val title = titleWithId(titleId) ?: return@query ViewingChange.NotFound
-            recordViewing(title, startedOn, finishedOn, lastSeason, latestDate(clock))
-        }
-
-    suspend fun finish(id: Long, finishedOn: LocalDate, lastSeason: Int?): ViewingChange = change(id) { viewing, title ->
-        if (!viewing.isInProgress) return@change ViewingChange.Conflict
-        val finished = viewing.stretches.last().copy(finishedOn = FinishDate(finishedOn), lastSeason = lastSeason)
-        checked(finished, title) { viewing.copy(stretches = viewing.stretches.dropLast(1) + finished) }
+    suspend fun record(
+        titleId: Long,
+        startedOn: LocalDate?,
+        finishedOn: FinishDate,
+        lastSeason: Int?,
+        rating: Int?,
+    ): ViewingChange = database.query {
+        val title = titleWithId(titleId) ?: return@query ViewingChange.NotFound
+        recordViewing(title, startedOn, finishedOn, lastSeason, rating, latestDate(clock))
     }
+
+    /** Finishes the Viewing with this Rating, or without one if [rating] is null. */
+    suspend fun finish(id: Long, finishedOn: LocalDate, lastSeason: Int?, rating: Int?): ViewingChange =
+        change(id) { viewing, title ->
+            if (!viewing.isInProgress) return@change ViewingChange.Conflict
+            val finished = viewing.stretches.last().copy(finishedOn = FinishDate(finishedOn), lastSeason = lastSeason)
+            checked(finished, title) {
+                viewing.copy(stretches = viewing.stretches.dropLast(1) + finished, givenRating = rating)
+            }
+        }
 
     /** Corrects a Stretch by its place in the Viewing, counted from 1, but neither finishes nor reopens it. */
     suspend fun correct(
@@ -92,6 +103,11 @@ class ViewingStore(private val database: Database, private val clock: Clock) {
         }
     }
 
+    /** Rates a finished Viewing, or removes its Rating if [rating] is null. */
+    suspend fun rate(id: Long, rating: Int?): ViewingChange = change(id) { viewing, _ ->
+        if (viewing.isInProgress) ViewingChange.Conflict else ViewingChange.Done(viewing.copy(givenRating = rating))
+    }
+
     /** Returns whether there was such a Viewing. */
     suspend fun delete(id: Long): Boolean = database.query { ViewingRows.deleteWhere { ViewingRows.id eq id } > 0 }
 
@@ -113,12 +129,13 @@ fun recordViewing(
     startedOn: LocalDate?,
     finishedOn: FinishDate,
     lastSeason: Int?,
+    rating: Int?,
     today: LocalDate,
 ): ViewingChange {
     val stretch = Stretch(startedOn, finishedOn, title.firstSeason, lastSeason)
     val problems = stretch.problems(title, today)
     if (problems.isNotEmpty()) return ViewingChange.Invalid(problems)
-    return ViewingChange.Done(insertViewing(title.id, stretch))
+    return ViewingChange.Done(insertViewing(title.id, stretch, rating))
 }
 
 /** The season with which a Viewing from the start begins. */
@@ -147,12 +164,16 @@ private fun Stretch.lastSeasonProblem(title: Title, today: LocalDate, before: St
     }
 }
 
-private fun insertViewing(titleId: Long, stretch: Stretch): Viewing {
-    val id = ViewingRows.insert { it[ViewingRows.titleId] = titleId }[ViewingRows.id]
-    return Viewing(id, titleId, listOf(stretch)).also(::insertStretches)
+private fun insertViewing(titleId: Long, stretch: Stretch, rating: Int? = null): Viewing {
+    val id = ViewingRows.insert {
+        it[ViewingRows.titleId] = titleId
+        it[ViewingRows.rating] = rating
+    }[ViewingRows.id]
+    return Viewing(id, titleId, listOf(stretch), rating).also(::insertStretches)
 }
 
 private fun write(viewing: Viewing) {
+    ViewingRows.update({ ViewingRows.id eq viewing.id }) { it[rating] = viewing.givenRating }
     StretchRows.deleteWhere { viewingId eq viewing.id }
     insertStretches(viewing)
 }
@@ -176,7 +197,7 @@ private fun viewings(choose: Query.() -> Query = { this }): List<Viewing> =
     ViewingRows.join(StretchRows, JoinType.INNER, ViewingRows.id, StretchRows.viewingId).selectAll().choose()
         .orderBy(StretchRows.number)
         .groupBy { it[ViewingRows.id] }
-        .map { (id, rows) -> Viewing(id, rows.first()[ViewingRows.titleId], rows.map { it.toStretch() }) }
+        .map { (id, rows) -> Viewing(id, rows.first()[ViewingRows.titleId], rows.map { it.toStretch() }, rows.first()[ViewingRows.rating]) }
         .sortedWith(newestFirst)
 
 private fun ResultRow.toStretch() = Stretch(

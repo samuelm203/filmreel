@@ -10,9 +10,12 @@ data class Viewing(
     val titleId: Long,
     /** In the order in which they were watched, never empty. */
     val stretches: List<Stretch>,
+    /** Whole stars from 1 to 5. While in progress they are set aside, and [rating] is what counts. */
+    val givenRating: Int? = null,
 ) {
     val finishedOn get() = stretches.last().finishedOn
     val isInProgress get() = finishedOn == null
+    val rating get() = givenRating.takeUnless { isInProgress }
 }
 
 /** A part of a Viewing watched without a break between seasons. Without a finish it is in progress. */
@@ -38,6 +41,12 @@ fun Viewing.status() = if (isInProgress) Status.IN_PROGRESS else Status.FINISHED
 
 /** Status of a Title with these Viewings: one in progress counts before any finished ones. */
 fun List<Viewing>.titleStatus() = (find { it.isInProgress } ?: firstOrNull())?.status() ?: Status.WANT_TO_WATCH
+
+/** The latest finished of these Viewings, given newest first. */
+fun List<Viewing>.latestFinished() = firstOrNull { !it.isInProgress }
+
+/** The Rating a Title with these Viewings shows, given newest first. */
+fun List<Viewing>.titleRating() = latestFinished()?.rating
 
 /** Of finished Viewings, the later is the one finished later or, if that is equal, added later. */
 private val byFinish = compareBy<Viewing> { it.finishedOn }.thenBy { it.id }

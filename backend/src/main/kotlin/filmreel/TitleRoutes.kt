@@ -1,4 +1,4 @@
-// What is not for a Visitor is left out of the JSON, which needs EncodeDefault.
+// What is unrated or not for a Visitor is left out of the JSON, which needs EncodeDefault.
 @file:OptIn(ExperimentalSerializationApi::class)
 
 package filmreel
@@ -27,6 +27,7 @@ private data class ReelTitle(
     val name: String,
     val hasPoster: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val status: Status? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null,
 )
 
 @Serializable
@@ -54,6 +55,7 @@ private data class TitleResponse(
     val runtime: Int?,
     val hasPoster: Boolean,
     val seasons: List<SeasonResponse>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null,
 )
 
 @Serializable
@@ -80,7 +82,8 @@ fun Route.titles(
         call.respond(
             ReelResponse(
                 store.names().map { (id, name) ->
-                    ReelTitle(id, name, id in withPoster, status = viewingsByTitle?.let { it[id].orEmpty().titleStatus() })
+                    val ofTitle = viewingsByTitle?.let { it[id].orEmpty() }
+                    ReelTitle(id, name, id in withPoster, ofTitle?.titleStatus(), ofTitle?.titleRating())
                 },
             ),
         )
@@ -122,5 +125,6 @@ private fun Title.toResponse(viewings: List<Viewing>, hasPoster: Boolean) = with
     TitleResponse(
         id, tmdbId.kind, name, year, viewings.titleStatus(), status, goesOn(tmdbId.kind), runtime, hasPoster,
         seasons.map { SeasonResponse(it.number, it.startsOn?.toString(), it.completeOn?.toString(), it.episodes.size) },
+        viewings.titleRating(),
     )
 }
