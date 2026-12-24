@@ -2,8 +2,10 @@ package filmreel
 
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.statements.api.ExposedBlob
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -41,4 +43,14 @@ fun insertPoster(titleId: Long, poster: PosterImage, at: Instant) {
         it[image] = ExposedBlob(poster.bytes)
         it[fetchedAt] = at.epochSecond
     }
+}
+
+/** For use inside another store's transaction. */
+fun deletePoster(titleId: Long) {
+    PosterRows.deleteWhere { PosterRows.titleId eq titleId }
+}
+
+/** For use inside another store's transaction. */
+fun deletePostersFetchedUntil(at: Instant) {
+    PosterRows.deleteWhere { fetchedAt lessEq at.epochSecond }
 }

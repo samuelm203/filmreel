@@ -32,6 +32,8 @@ private data class ViewingResponse(
     val stretches: List<StretchResponse>,
     /** Left out while unrated. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null,
+    /** The Rating from before going on, to suggest when finishing. It does not count meanwhile. Left out if there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ratingSetAside: Int? = null,
 )
 
 @Serializable
@@ -80,6 +82,12 @@ fun Route.viewings(titles: TitleStore, viewings: ViewingStore, sessions: Session
         }
     }
 
+    // Going on with New Seasons, which adds a Stretch to the latest finished Viewing.
+    post("/titles/{id}/stretches") {
+        val details = call.receiveDetails(required = "startedOn", clock) ?: return@post
+        call.respondToChange(HttpStatusCode.Created) { viewings.goOn(it, LocalDate.parse(details.startedOn)) }
+    }
+
     post("/titles/{id}/past-viewings") {
         val details = call.receiveDetails(required = "finishedOn", clock, mayBeYear = true) ?: return@post
         call.respondToChange(HttpStatusCode.Created) {
@@ -107,6 +115,9 @@ fun Route.viewings(titles: TitleStore, viewings: ViewingStore, sessions: Session
             }
         }
 
+        // Gives up going on, and nothing but that.
+        delete("/going-on") { call.respondToChange { viewings.stopGoingOn(it) } }
+
         put("/rating") {
             val stars = call.receive<RatingInput>().rating?.stars()
                 ?: return@put call.respond(HttpStatusCode.BadRequest, ProblemsResponse(ratingProblem))
@@ -116,8 +127,11 @@ fun Route.viewings(titles: TitleStore, viewings: ViewingStore, sessions: Session
         delete("/rating") { call.respondToChange { viewings.rate(it, null) } }
 
         delete {
-            val deleted = call.id()?.let { viewings.delete(it) } ?: false
-            call.respond(if (deleted) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+            when (call.id()?.let { viewings.delete(it) }) {
+                is ViewingChange.Done -> call.respond(HttpStatusCode.NoContent)
+                ViewingChange.Conflict -> call.respond(HttpStatusCode.Conflict)
+                else -> call.respond(HttpStatusCode.NotFound)
+            }
         }
     }
 }
@@ -149,4 +163,5 @@ private fun Viewing.toResponse() = ViewingResponse(
     status(),
     stretches.map { StretchResponse(it.startedOn?.toString(), it.finishedOn?.toString(), it.firstSeason, it.lastSeason) },
     rating,
+    givenRating.takeIf { isGoingOn },
 )

@@ -1,4 +1,4 @@
-// What is unrated or not for a Visitor is left out of the JSON, which needs EncodeDefault.
+// What does not apply or is not for a Visitor is left out of the JSON, which needs EncodeDefault.
 @file:OptIn(ExperimentalSerializationApi::class)
 
 package filmreel
@@ -11,22 +11,31 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.time.Clock
+import java.time.LocalDate
+
+private const val MAX_NAME = 200
 
 @Serializable
 private data class ReelResponse(val titles: List<ReelTitle>)
 
-/** Everyone sees poster and name. The rest is left out for a Visitor. */
+/** Everyone sees poster and name. The rest is left out for a Visitor, and so is a Title without a name. */
 @Serializable
 private data class ReelTitle(
     val id: Long,
-    val name: String,
+    val name: String?,
     val hasPoster: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val status: Status? = null,
+    /** Whether TMDB no longer has it. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gone: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ownName: String? = null,
+    /** The numbers of its New Seasons, if there are any. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val newSeasons: List<Int>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null,
 )
 
@@ -36,6 +45,12 @@ private data class AddRequest(val kind: Kind, val tmdbId: Int)
 @Serializable
 private data class AddedResponse(val id: Long, val posterFailed: Boolean)
 
+@Serializable
+private data class RefreshedResponse(val posterFailed: Boolean)
+
+@Serializable
+private data class NameRequest(val name: String)
+
 /** The Title that is on the reel already. */
 @Serializable
 private data class PresentResponse(val titleId: Long)
@@ -44,7 +59,15 @@ private data class PresentResponse(val titleId: Long)
 private data class TitleResponse(
     val id: Long,
     val kind: Kind,
-    val name: String,
+    /** Its number at TMDB, all that is left to tell what it is once the name is gone. */
+    val tmdbId: Int,
+    /** The one given by the Owner, or else the one from TMDB. */
+    val name: String?,
+    val ownName: String?,
+    /** Whether TMDB no longer has it. */
+    val gone: Boolean,
+    /** When all this was fetched from TMDB; null if it was deleted, because it could not be refreshed for too long. */
+    val refreshedAt: String?,
     val year: Int?,
     val status: Status,
     /** In the words of TMDB. */
@@ -55,6 +78,8 @@ private data class TitleResponse(
     val runtime: Int?,
     val hasPoster: Boolean,
     val seasons: List<SeasonResponse>,
+    /** The numbers of those that are New Seasons. */
+    val newSeasons: List<Int>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null,
 )
 
@@ -72,18 +97,25 @@ fun Route.titles(
     viewings: ViewingStore,
     posters: PosterStore,
     tmdb: Tmdb,
+    refresher: Refresher,
     sessions: Sessions,
     clock: Clock,
 ) {
     get("/reel") {
         val withPoster = posters.titleIds()
-        // Null for a Visitor.
-        val viewingsByTitle = if (call.isOwner(sessions)) viewings.byTitle() else null
+        if (!call.isOwner(sessions)) {
+            return@get call.respond(ReelResponse(store.names().map { (id, name) -> ReelTitle(id, name, id in withPoster) }))
+        }
+        val viewingsByTitle = viewings.byTitle()
+        val today = LocalDate.now(clock)
         call.respond(
             ReelResponse(
-                store.names().map { (id, name) ->
-                    val ofTitle = viewingsByTitle?.let { it[id].orEmpty() }
-                    ReelTitle(id, name, id in withPoster, ofTitle?.titleStatus(), ofTitle?.titleRating())
+                store.all().map { title ->
+                    val ofTitle = viewingsByTitle[title.id].orEmpty()
+                    ReelTitle(
+                        title.id, title.name, title.id in withPoster, ofTitle.titleStatus(title), title.isGone.takeIf { it }, title.ownName,
+                        ofTitle.newSeasons(title, today).ifEmpty { null }, ofTitle.titleRating(),
+                    )
                 },
             ),
         )
@@ -109,8 +141,29 @@ fun Route.titles(
             // Checked first, so that a Visitor cannot tell which Titles exist.
             if (!call.isOwner(sessions)) return@get call.respond(HttpStatusCode.Unauthorized)
             val title = call.titleId()?.let { store.find(it) } ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respond(title.toResponse(viewings.of(title.id), posters.has(title.id)))
+            call.respond(title.toResponse(viewings.of(title.id), posters.has(title.id), LocalDate.now(clock)))
         }
+
+        post("/refresh") {
+            when (val answer = call.titleId()?.let { refresher.refresh(it) }) {
+                null -> call.respond(HttpStatusCode.NotFound)
+                is TmdbAnswer.Found -> call.respond(RefreshedResponse(answer.value.posterFailed))
+                is TmdbAnswer.Failed -> call.respondProblem(answer.problem)
+            }
+        }
+
+        put("/name") {
+            val name = call.receive<NameRequest>().name.trim()
+            val problem = when {
+                name.isEmpty() -> "Enter a name."
+                name.length > MAX_NAME -> "Use at most $MAX_NAME characters."
+                else -> null
+            }
+            if (problem != null) return@put call.respond(HttpStatusCode.BadRequest, ProblemsResponse(mapOf("name" to problem)))
+            call.respondToRenaming { store.rename(it, name) }
+        }
+
+        delete("/name") { call.respondToRenaming { store.rename(it, null) } }
 
         delete {
             val removed = call.titleId()?.let { store.remove(it) } ?: false
@@ -121,10 +174,17 @@ fun Route.titles(
 
 fun ApplicationCall.titleId(): Long? = parameters["id"]?.toLongOrNull()
 
-private fun Title.toResponse(viewings: List<Viewing>, hasPoster: Boolean) = with(details) {
+private suspend fun ApplicationCall.respondToRenaming(rename: suspend (Long) -> Boolean) {
+    val renamed = titleId()?.let { rename(it) } ?: false
+    respond(if (renamed) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+}
+
+private fun Title.toResponse(viewings: List<Viewing>, hasPoster: Boolean, today: LocalDate) = with(details) {
     TitleResponse(
-        id, tmdbId.kind, name, year, viewings.titleStatus(), status, goesOn(tmdbId.kind), runtime, hasPoster,
+        id, tmdbId.kind, tmdbId.number, this@toResponse.name, ownName, isGone, fetchedAt?.toString(), year,
+        viewings.titleStatus(this@toResponse), status, goesOn(tmdbId.kind), runtime, hasPoster,
         seasons.map { SeasonResponse(it.number, it.startsOn?.toString(), it.completeOn?.toString(), it.episodes.size) },
+        viewings.newSeasons(this@toResponse, today),
         viewings.titleRating(),
     )
 }

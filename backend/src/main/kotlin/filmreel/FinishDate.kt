@@ -13,6 +13,9 @@ data class FinishDate private constructor(val year: Int, val day: LocalDate?) : 
     /** An unknown day counts as earlier than every known one of the same year. */
     override fun compareTo(other: FinishDate) = compareValuesBy(this, other, { it.year }, { it.day })
 
+    /** Whether this was certainly after [date]. Nobody can tell the order of an unknown day and another one of the same year. */
+    fun isAfter(date: FinishDate) = if (day != null && date.day != null) day > date.day else year > date.year
+
     /** An ISO date, or only its year. */
     override fun toString() = day?.toString() ?: year.toString()
 

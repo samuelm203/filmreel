@@ -37,6 +37,18 @@ class FakeTmdb(vararg paths: Pair<String, Answer>) {
 fun answer(body: String, status: HttpStatusCode = HttpStatusCode.OK): Answer = { respond(body, status) }
 fun image(bytes: ByteArray): Answer = { respond(bytes, headers = headersOf(HttpHeaders.ContentType, "image/jpeg")) }
 
+/** Seasons are written as their number, the date of the season and those of its episodes, such as 1:2020-01-01:2020-01-01. Unknown ones are a dash. */
+fun seriesAnswer(seasons: String, status: String = "Returning Series", name: String = "Series"): Answer {
+    fun date(text: String) = if (text == "-") "null" else "\"$text\""
+    val each = seasons.split(" ").filter { it.isNotEmpty() }.map { it.split(":") }
+    val listed = each.joinToString(",") { """{"season_number":${it[0]},"air_date":${date(it[1])}}""" }
+    val details = each.joinToString("") { season ->
+        val episodes = season.drop(2).withIndex().joinToString(",") { (index, on) -> """{"episode_number":${index + 1},"air_date":${date(on)}}""" }
+        ""","season/${season[0]}":{"episodes":[$episodes]}"""
+    }
+    return answer("""{"name":"$name","status":"$status","seasons":[$listed]$details}""")
+}
+
 /** What TMDB answers about a series: its seasons, and the episodes of those that are to be appended. */
 fun series(name: String, seasons: List<Int>, more: String = "", details: (Int) -> String = ::seasonOf): Answer = { request ->
     val appended = request.url.parameters["append_to_response"].orEmpty().split(",").filter { it.isNotEmpty() }
