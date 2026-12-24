@@ -1,1 +1,74 @@
 # filmreel
+
+A personal website for tracking the series and films you watch. One Owner keeps the reel, everyone else sees the posters and names on it. It is a sister of [Bookshelf](https://github.com/samuelm203/bookshelf).
+
+So far there is the pond and the login of the Owner. The [issues](https://github.com/samuelm203/filmreel/issues) describe what comes next.
+
+Terms are defined in [`CONTEXT.md`](CONTEXT.md), decisions in [`docs/adr`](docs/adr).
+
+## Run it with Docker
+
+Build the image and create a hash of your password:
+
+```bash
+docker build -t filmreel .
+```
+
+```bash
+docker run --rm -it filmreel hash-password
+```
+
+Start it with the printed hash. Keep the single quotes, because the hash contains `$`:
+
+```bash
+docker run --rm -p 8080:8080 -v filmreel-data:/data -e FILMREEL_SECURE_COOKIE=false -e FILMREEL_PASSWORD_HASH='<hash>' filmreel
+```
+
+Open <http://localhost:8080>. The login is at `/login` and is not linked anywhere.
+
+## Develop
+
+You need Java 21 and Node.js 22.
+
+Create a password hash once:
+
+```bash
+cd backend && ./gradlew -q installDist && build/install/filmreel/bin/filmreel hash-password
+```
+
+Start the API on port 8080:
+
+```bash
+cd backend && FILMREEL_SECURE_COOKIE=false FILMREEL_PASSWORD_HASH='<hash>' ./gradlew run
+```
+
+Start the frontend, which forwards `/api` to it:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Run the checks:
+
+```bash
+cd backend && ./gradlew build
+```
+
+```bash
+cd frontend && npm run lint && npm run build
+```
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FILMREEL_PASSWORD_HASH` | required | Argon2id hash printed by `hash-password` |
+| `FILMREEL_DATABASE` | `data/filmreel.db`, in the container `/data/filmreel.db` | SQLite file, created if missing |
+| `FILMREEL_SECURE_COOKIE` | `true` | Set to `false` only for local use without HTTPS |
+| `FILMREEL_CLIENT_IP_HEADER` | none | Header in which your proxy passes on the client's address, used to limit login attempts |
+| `FILMREEL_FRONTEND` | none, in the container `/app/frontend` | Directory of the built frontend |
+| `PORT` | `8080` | Port to listen on |
+
+Behind a proxy, set `FILMREEL_CLIENT_IP_HEADER`. Otherwise all visitors share the proxy's address, and anyone's failed logins can lock you out for 15 minutes. Only name a header that the proxy always sets itself.
+
+Run exactly one instance, see [ADR 0001](docs/adr/0001-sqlite-on-a-single-instance.md).

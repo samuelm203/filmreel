@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Keeps the downloaded libraries for later builds, and for publishing below.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: filmreel
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the container and open the reel
+        run: |
+          hash=$(echo ci-password | docker run --rm -i filmreel hash-password)
+          docker run -d --name filmreel -p 8080:8080 -e FILMREEL_PASSWORD_HASH="$hash" filmreel
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          curl --fail --silent --show-error http://localhost:8080/api/session | grep -F '{"owner":false}'
+          curl --fail --silent --show-error http://localhost:8080/ | grep -F '<title>filmreel</title>'
+      - if: failure()
+        run: docker logs filmreel
+
+  # The server downloads this image instead of building, which it is too small for.
+  publish:
+    if: github.event_name == 'push'
+    needs: [backend, frontend, container]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # A builder which can make images for both processor types of Oracle's free servers.
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha

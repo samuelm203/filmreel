@@ -1,0 +1,39 @@
+package filmreel
+
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.http.content.staticFiles
+import io.ktor.server.plugins.bodylimit.RequestBodyLimit
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import java.time.Clock
+
+fun Application.filmreel(config: Config, clock: Clock = Clock.systemUTC()) {
+    val database = openDatabase(config.database)
+    val sessions = Sessions(database, clock)
+
+    install(ContentNegotiation) { json() }
+    install(RequestBodyLimit) { bodyLimit { 1024 * 1024 } }
+
+    routing {
+        get("/health") { call.respondText("ok") }
+
+        route("/api") {
+            install(ownerWrites(sessions))
+            login(config, sessions, LoginLimit(clock))
+            // Without this, the frontend below would answer unknown API paths.
+            route("{...}") { handle { call.respond(HttpStatusCode.NotFound) } }
+        }
+
+        config.frontend?.let { directory ->
+            // The frontend has its own routes such as /login, so unknown paths load it too.
+            staticFiles("/", directory.toFile()) { default("index.html") }
+        }
+    }
+}

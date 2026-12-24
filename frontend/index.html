@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A personal reel of series and films, watched and to be watched." />
+    <title>filmreel</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="filmreel" />
+    <meta property="og:description" content="A personal reel of series and films, watched and to be watched." />
+    <!-- Services that show previews of links want whole addresses. -->
+    <meta property="og:url" content="https://filmreel.samuelming.ch/" />
+    <meta property="og:image" content="https://filmreel.samuelming.ch/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="filmreel in large pixel letters on a pond with koi and lily pads." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Shows the scheme picked on this device from the first moment on. The page itself loads later.
+      try {
+        document.documentElement.dataset.scheme = localStorage.getItem('scheme') ?? 'blue'
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
