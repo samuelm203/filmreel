@@ -24,9 +24,14 @@ const SLOW_TURN = 0.2
 const MAX_BEND = 1.6
 /** With its nose at a text it may turn on the spot, or it would never get away. */
 const STUCK_TURN = 0.9
-/** In a corner it paddles back for this long and this fast, to get room for a bend. */
-const BACK_TIME = 3.5
+/** In a corner it paddles back this fast until it has room for a bend, at least and at most this long. */
 const BACK_SPEED = 6
+const BACK_TIME = 3.5
+const LONGEST_BACK_TIME = 30
+/** It also paddles back after pushing against a text or the bank for this long. */
+const PATIENCE = 4
+/** How far the tail may turn aside with every step back, to slide along what is behind it. */
+const TAIL_TURN = 1.2
 const GOAL_TIME = 24
 
 /** How many of the goals are in view. The others may be outside, to get around the texts. */
@@ -68,9 +73,11 @@ export class Koi {
   private blocked = false
   /** A text or the bank is right in front. */
   private stuck = false
+  /** For how long it has been stuck. Swimming freely makes up for it. */
+  private stuckTime = 0
   /** The way it turns to get out when it is stuck and cannot bend further: -1, 1 or 0. */
   private detour = 0
-  /** For how long it still paddles back. */
+  /** For how long it still paddles back at most. */
   private backing = 0
 
   private pace: keyof typeof PACES = 'glide'
@@ -106,6 +113,7 @@ export class Koi {
     this.leader = undefined
     if ([this.head, ...this.trail].every((point) => isFree(point, pond))) return
     this.backing = 0
+    this.stuckTime = 0
     this.head = this.findSpot()
     this.trail = this.straightTrail()
   }
@@ -126,10 +134,19 @@ export class Koi {
       this.paddleBack(BACK_SPEED * seconds)
       // The bend at the front gets shorter, so the head has to straighten with it.
       this.heading -= Math.sign(this.bend) * Math.max(0, Math.abs(this.bend) - MAX_BEND)
+      if (this.backing < LONGEST_BACK_TIME - BACK_TIME && this.hasRoomToTurn()) this.backing = 0
+      if (this.backing <= 0) {
+        // The old goal would lead it straight back into the corner.
+        this.leader = undefined
+        this.goal = this.findGoal()
+        this.goalAge = 0
+      }
       return kicked ? this.trail[BODY] : undefined
     }
     const next = move(this.head, this.heading, this.speed * seconds)
     this.stuck = !isFree(next, this.pond)
+    this.stuckTime = Math.max(0, this.stuckTime + (this.stuck ? seconds : -seconds))
+    if (this.stuckTime > PATIENCE) this.paddleOut()
     if (!this.stuck) {
       this.head = next
       const last = this.trail[0]
@@ -143,6 +160,24 @@ export class Koi {
     return kicked ? this.trail[BODY] : undefined
   }
 
+  private paddleOut() {
+    this.stuckTime = 0
+    this.backing = LONGEST_BACK_TIME
+  }
+
+  /** Whether it can swim most of a half circle to one of the sides. */
+  private hasRoomToTurn(): boolean {
+    const step = 0.15
+    return [-1, 1].some((side) => {
+      let point = this.head
+      for (let turn = 0; turn < Math.PI * 0.75; turn += step) {
+        point = move(point, this.heading + side * turn, step * BEND_RADIUS)
+        if (!isFree(point, this.pond)) return false
+      }
+      return true
+    })
+  }
+
   /** Backwards along the path of its body, as long as there is room behind the tail. */
   private paddleBack(distance: number) {
     const [first, second] = this.trail
@@ -152,14 +187,24 @@ export class Koi {
       return
     }
     const [before, last] = this.trail.slice(-2)
-    const end = move(last, Math.atan2(last.y - before.y, last.x - before.x), SIZE)
-    if (!isFree(end, this.pond)) {
+    const end = this.placeBehind(last, Math.atan2(last.y - before.y, last.x - before.x))
+    if (!end) {
       this.backing = 0
       return
     }
     this.trail = [...this.trail.slice(1), end]
     const angle = Math.atan2(second.y - first.y, second.x - first.x)
     this.head = move(first, angle, Math.min(SIZE, distance - gap))
+  }
+
+  /** The free place for the end of the tail that is closest to straight on, if there is one. */
+  private placeBehind(last: Point, straight: number): Point | undefined {
+    for (let turn = 0; turn <= TAIL_TURN; turn += 0.1) {
+      for (const side of [-1, 1]) {
+        const place = move(last, straight + side * turn, SIZE)
+        if (isFree(place, this.pond)) return place
+      }
+    }
   }
 
   /** The places that lily pads and other koi react to: nose, back and tail. */
@@ -265,7 +310,7 @@ export class Koi {
         this.turning = 0
         if (this.stuck) {
           this.detour = -Math.sign(this.bend)
-          this.backing = BACK_TIME
+          this.paddleOut()
         }
       }
     }
