@@ -76,4 +76,6 @@ Behind a proxy, set `FILMREEL_CLIENT_IP_HEADER`. Otherwise all visitors share th
 
 [`deploy`](deploy/README.md) holds scripts which run it on a server, with HTTPS, nightly updates and backups.
 
+The app tells the browser to load and run only what belongs to it, see `SecurityHeaders.kt`. Whatever the frontend loads from another address has to be allowed there. `/health` answers `ok`, or with the status 503 if the database cannot be used.
+
 Run exactly one instance, see [ADR 0001](docs/adr/0001-sqlite-on-a-single-instance.md).

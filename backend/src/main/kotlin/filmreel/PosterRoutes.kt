@@ -26,6 +26,5 @@ fun Route.posters(titles: TitleStore, posters: PosterStore, sessions: Sessions) 
 }
 
 suspend fun ApplicationCall.respondPoster(poster: PosterImage) {
-    response.header("X-Content-Type-Options", "nosniff")
     respondBytes(poster.bytes, ContentType.parse(poster.type))
 }

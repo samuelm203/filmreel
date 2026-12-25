@@ -8,7 +8,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.Base64
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -27,6 +30,43 @@ class ServerTest {
     fun `health check answers`() = filmreelTest {
         assertEquals(HttpStatusCode.OK, client.get("/health").status)
     }
+
+    @Test
+    fun `an unusable database makes the health check fail without saying why`() {
+        lateinit var database: Path
+        filmreelTest(configure = { also { database = it.database } }) {
+            assertEquals("ok", client.get("/health").bodyAsText())
+            database.resolveSibling("${database.fileName}-wal").deleteIfExists()
+            database.resolveSibling("${database.fileName}-shm").deleteIfExists()
+            database.writeText("This is not a database.".repeat(1000))
+
+            val health = client.get("/health")
+
+            assertEquals(HttpStatusCode.ServiceUnavailable, health.status)
+            assertEquals("", health.bodyAsText())
+        }
+    }
+
+    @Test
+    fun `the browser may only run what belongs to the frontend`() =
+        filmreelTest(configure = {
+            val frontend = withFrontend(it)
+            frontend.resolve("index.html").writeText("<script>first()</script><script src=\"/a.js\"></script><script>\nsecond()\n</script>")
+            copy(frontend = frontend)
+        }) {
+            for (path in listOf("/", "/login", "/assets/app.js", "/api/session", "/api/nope")) {
+                val headers = client.get(path).headers
+                val scripts = headers["Content-Security-Policy"].orEmpty().split("; ").single { it.startsWith("script-src ") }
+                assertContains(scripts, "'sha256-${sha256("first()")}'")
+                assertContains(scripts, "'sha256-${sha256("\nsecond()\n")}'")
+                assertFalse("'unsafe-inline'" in scripts)
+                assertContains(headers["Content-Security-Policy"].orEmpty(), "frame-ancestors 'none'")
+                assertEquals("max-age=31536000", headers["Strict-Transport-Security"])
+                assertEquals(listOf("nosniff"), headers.getAll("X-Content-Type-Options"))
+            }
+        }
+
+    private fun sha256(text: String) = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
 
     @Test
     fun `the frontend is served, and its own routes load it too`() =
