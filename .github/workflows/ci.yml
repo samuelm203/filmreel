@@ -43,9 +43,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get install -y -q sqlite3 shellcheck
+      - run: sudo apt-get install -y -q sqlite3 shellcheck age jq
       - run: shellcheck -S warning -x -P SCRIPTDIR deploy/*.sh
       - run: deploy/restore-test.sh
+      - run: deploy/nightly-test.sh
 
   container:
     runs-on: ubuntu-latest

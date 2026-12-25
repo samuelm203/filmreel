@@ -15,7 +15,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q docker.io docker-compose-v2 git sqlite3 curl
+apt-get install -y -q docker.io docker-compose-v2 git sqlite3 curl age jq
 
 # The smallest servers have only 1 GB of memory, which is tight for the app and an update at once.
 if (($(awk '/MemTotal/ {print $2}' /proc/meminfo) < 3000000)) && [[ ! -f /swapfile ]]; then

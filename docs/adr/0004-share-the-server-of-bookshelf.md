@@ -21,4 +21,4 @@ In that night both apps were updated to a new version, one after the other. Each
 - Data, settings, containers, scripts and the nightly job are separate. filmreel can stop or fail without harm to Bookshelf.
 - The nightly job of filmreel runs an hour after that of Bookshelf, so the two do not need memory at the same time.
 - Should memory run short, `JAVA_OPTS=-Xmx192m` in `/etc/filmreel.env` limits filmreel. If that is not enough, it moves to a server of its own, which the scripts in `deploy/` can set up as well.
-- Losing the server loses the data of both apps, because the nightly copies are on it too.
+- Losing the server takes both apps down. Their data survives once the nightly copies are also sent to Backblaze B2, as `deploy/README.md` describes.
