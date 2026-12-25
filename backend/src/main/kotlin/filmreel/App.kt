@@ -38,11 +38,15 @@ fun Application.filmreel(
     // Ends together with the app.
     launch { RefreshJob(titles, refresher, tmdb, clock, pause).run() }
 
+    install(securityHeaders(config.frontend))
     install(ContentNegotiation) { json() }
     install(RequestBodyLimit) { bodyLimit { 1024 * 1024 } }
 
     routing {
-        get("/health") { call.respondText("ok") }
+        get("/health") {
+            // Everyone may ask, so the answer does not say what is wrong.
+            if (database.isUsable()) call.respondText("ok") else call.respond(HttpStatusCode.ServiceUnavailable)
+        }
 
         route("/api") {
             install(ownerWrites(sessions))
