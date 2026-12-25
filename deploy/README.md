@@ -11,7 +11,7 @@ filmreel runs at <https://filmreel.samuelming.ch> on the free Oracle Cloud serve
 
 Every night at 04:17 (server time, UTC), an hour after Bookshelf, the server saves a copy of the database and sends it
 away, then downloads and starts the newest `main`. GitHub builds that image after every merge, once the checks have
-passed. A version that does not start is replaced by the one before it. Changes to the database are not undone by that;
+passed, and every Saturday night, for the patches of Java and the system. Caddy is updated as well. A version that does not start is replaced by the one before it. Changes to the database are not undone by that;
 restore a copy if needed.
 
 ## Set it up
@@ -66,7 +66,8 @@ Restoring first saves the database that is there. If that one is too damaged to 
 
 Every night the new copy is also encrypted and sent to Backblaze B2, for the case that the server is lost. Until this is
 set up, the copies stay on the server only. If a copy cannot be saved or sent, there is no update that night, and
-Healthchecks.io raises the alarm. It does the same when a night does not happen or its update fails.
+Healthchecks.io raises the alarm. It does the same when a night does not happen, its update fails or the image is more than
+15 days old: GitHub stops the weekly builds after 60 days without a change. Turn them on again under Actions, `CI`.
 
 bookshelf and filmreel share the bucket and the pair of keys, but each has its own key of Backblaze and its own check.
 Names in the console of Backblaze may differ slightly from the ones here.
