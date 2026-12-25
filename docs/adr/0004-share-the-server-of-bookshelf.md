@@ -2,18 +2,18 @@
 
 filmreel runs on the free Oracle Cloud server of [Bookshelf](https://github.com/samuelm203/bookshelf/blob/main/docs/adr/0003-host-on-an-oracle-free-server.md), which has 1 GB of memory. A second free server would have kept the two apart, but it is one more machine to set up and keep up to date, and the memory is enough for both.
 
-Before filmreel was installed, a second copy of Bookshelf stood in for it, because both are built the same way. Measured on 2026-12-24:
+Before filmreel was installed, a second copy of Bookshelf stood in for it, because both are built the same way. That was measured on 2026-12-24, and filmreel itself on 2026-12-25, after its first night:
 
-| | Bookshelf alone | With the copy | Limit |
-|---|---|---|---|
-| Memory available | 513 MB | 434 MB | at least 150 MB |
-| Swap in use | 160 MB | 226 MB | none |
-| Swapping while in use | not measured | close to 0, except for one interval of 5 seconds | close to 0 |
-| Ran out of memory | not checked | no | no |
+| | Bookshelf alone | With the copy | With filmreel | Limit |
+|---|---|---|---|---|
+| Memory available | 513 MB | 434 MB | 457 MB | at least 150 MB |
+| Swap in use | 160 MB | 226 MB | 427 MB | none |
+| Swapping while in use | not measured | close to 0, except for one interval of 5 seconds | not measured | close to 0 |
+| Ran out of memory | not checked | no | no | no |
 
-The copy took 152 MB. The limit of 150 MB is a rule of thumb.
+The copy and filmreel took 152 MB each. The limit of 150 MB is a rule of thumb.
 
-The copy had only just been started, and that day's update found nothing new to download. How the memory looks after a night with both apps, and during the update to a new version, was not known when this was decided.
+In that night both apps were updated to a new version, one after the other. Each update took less than half a minute, and neither ran out of memory. More of Bookshelf lay in swap afterwards, so its first page after a quiet time may take a little longer.
 
 ## Consequences
 
