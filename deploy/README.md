@@ -58,3 +58,6 @@ run `sudo /opt/filmreel/deploy/set-password.sh`, which restarts the app.
 The copies are kept for two weeks in `/var/backups/filmreel`, on the server itself. They help after a mistake or a damaged
 database, not when the server is lost. Oracle may reclaim free servers that stay idle. To keep a copy elsewhere, download
 one from time to time.
+
+Restoring first saves the database that is there. If that one is too damaged to be saved, its files stay in
+`/var/lib/filmreel` as `filmreel-before-restore-<date>.db`, until you delete them.
