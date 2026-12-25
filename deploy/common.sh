@@ -30,6 +30,11 @@ save_setting() {
   printf "%s='%s'\n" "$1" "$2" >>"$SETTINGS"
 }
 
+# Reads what save_setting has set, or nothing.
+setting() {
+  sed -n "s/^$1='\(.*\)'$/\1/p" "$SETTINGS"
+}
+
 # Waits until the app answers, for at most two minutes.
 wait_until_healthy() {
   for _ in $(seq 60); do
