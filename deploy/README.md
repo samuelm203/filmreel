@@ -42,7 +42,7 @@ All commands run on the server.
 
 | Task | Command |
 |---|---|
-| Change the password | `sudo /opt/filmreel/deploy/set-password.sh` |
+| Change the password, which logs out every device | `sudo /opt/filmreel/deploy/set-password.sh` |
 | Change the token of TMDB | `sudo /opt/filmreel/deploy/set-tmdb-token.sh` |
 | Update now | `sudo /opt/filmreel/deploy/nightly.sh` |
 | Save a copy now | `sudo /opt/filmreel/deploy/backup.sh` |
@@ -51,7 +51,7 @@ All commands run on the server.
 | See the app's log | `sudo docker logs filmreel-filmreel-1` |
 
 Settings are in `/etc/filmreel.env`, readable by root only. If memory is short, add the line `JAVA_OPTS=-Xmx192m` there and
-run `sudo /opt/filmreel/deploy/set-password.sh`, which restarts the app.
+run `sudo /opt/filmreel/deploy/set-password.sh`, which restarts the app and logs out every device.
 
 ## What the copies do not cover
 
