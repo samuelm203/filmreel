@@ -8,9 +8,18 @@ BACKUP_DIR=${BACKUP_DIR:-/var/backups/filmreel}
 IMAGE=${IMAGE:-ghcr.io/samuelm203/filmreel}
 export DATA_DIR
 
-# Downloads the image GitHub built for a commit and makes it the one to run.
+image_id() {
+  docker image inspect -f '{{.Id}}' "$1" 2>/dev/null
+}
+
+# Downloads the image GitHub built for a commit and makes it the one to run. If it is a new one, the one before stays as
+# filmreel:previous.
 fetch_image() {
-  docker pull -q "$IMAGE:$1" >/dev/null && docker tag "$IMAGE:$1" filmreel:current && docker rmi "$IMAGE:$1" >/dev/null
+  docker pull -q "$IMAGE:$1" >/dev/null || return 1
+  if image_id filmreel:current >/dev/null && [[ $(image_id "$IMAGE:$1") != "$(image_id filmreel:current)" ]]; then
+    docker tag filmreel:current filmreel:previous || return 1
+  fi
+  docker tag "$IMAGE:$1" filmreel:current && docker rmi "$IMAGE:$1" >/dev/null
 }
 
 # Whether the Caddy of Bookshelf passes on the requests, because only one program can have ports 80 and 443.
