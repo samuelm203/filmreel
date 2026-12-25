@@ -28,7 +28,7 @@ fun Application.filmreel(
 ) {
     monitor.subscribe(ApplicationStopped) { tmdb.close() }
     val database = openDatabase(config.database)
-    val sessions = Sessions(database, clock)
+    val sessions = Sessions(database, clock, config.passwordHash)
     val titles = TitleStore(database)
     val viewings = ViewingStore(database, clock)
     val entries = EntryStore(database, clock)

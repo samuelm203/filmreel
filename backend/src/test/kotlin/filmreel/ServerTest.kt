@@ -68,6 +68,28 @@ class ServerTest {
     }
 
     @Test
+    fun `changing the password logs out every device`() {
+        val directory = Files.createTempDirectory("filmreel")
+        try {
+            lateinit var cookie: String
+            testApplication {
+                application { filmreel(testConfig(directory)) }
+                cookie = client.login(PASSWORD).sessionCookie().value
+            }
+            testApplication {
+                application { filmreel(testConfig(directory).copy(passwordHash = hashPassword("another password"))) }
+                val before = client.get("/api/session") { header(HttpHeaders.Cookie, "filmreel_session=$cookie") }
+                assertEquals("""{"owner":false}""", before.bodyAsText())
+                val new = client.login("another password").sessionCookie().value
+                val after = client.get("/api/session") { header(HttpHeaders.Cookie, "filmreel_session=$new") }
+                assertEquals("""{"owner":true}""", after.bodyAsText())
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun `starting without a password hash fails and says what to do`() {
         for (hash in listOf(null, "", "plain text", "\$argon2id\$broken")) {
             val env = listOfNotNull(hash?.let { "FILMREEL_PASSWORD_HASH" to it }).toMap()
