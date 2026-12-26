@@ -41,6 +41,31 @@ class LoginLimitTest {
     }
 
     @Test
+    fun `the addresses of one IPv6 network count together`() = behindProxy {
+        listOf("2001:db8:1:2::1", "2001:DB8:1:2::2", "2001:0db8:0001:0002:0:0:0:3", "2001:db8:1:2:a:b:c:d", "2001:db8:1:2:ffff::")
+            .forEach { client.failLogins(1, it) }
+
+        assertEquals(HttpStatusCode.TooManyRequests, client.login(PASSWORD, IP to "2001:db8:1:2::9").status)
+        assertEquals(HttpStatusCode.NoContent, client.login(PASSWORD, IP to "2001:db8:1:3::1").status)
+    }
+
+    @Test
+    fun `an IPv4 address counts for itself, also when written as IPv6`() = behindProxy {
+        client.failLogins(5, "::ffff:192.0.2.1")
+
+        assertEquals(HttpStatusCode.TooManyRequests, client.login(PASSWORD, IP to "192.0.2.1").status)
+        assertEquals(HttpStatusCode.NoContent, client.login(PASSWORD, IP to "::ffff:192.0.2.2").status)
+    }
+
+    @Test
+    fun `an address that cannot be read counts for itself`() = behindProxy {
+        client.failLogins(5, "not:an:address")
+
+        assertEquals(HttpStatusCode.TooManyRequests, client.login(PASSWORD, IP to "not:an:address").status)
+        assertEquals(HttpStatusCode.NoContent, client.login(PASSWORD, IP to "another:one").status)
+    }
+
+    @Test
     fun `a successful login clears earlier failures`() = behindProxy {
         client.failLogins(4, "192.0.2.1")
         client.login(PASSWORD, IP to "192.0.2.1")
