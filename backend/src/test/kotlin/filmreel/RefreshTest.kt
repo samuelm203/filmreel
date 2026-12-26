@@ -185,7 +185,9 @@ class RefreshTest {
             films[1] = film("Back")
             films.clock.pass(DAY + HOUR)
             assertEquals("Back", owner.name(id))
-            assertEquals(3, films.asked.size)
+            // Its weekly moment may come right after, so there can be one more.
+            val (_, second, third) = films.asked.map { it.second }
+            assertTrue(Duration.between(second, third) in DAY..DAY + HOUR)
         }
     }
 
