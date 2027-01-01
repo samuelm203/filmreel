@@ -25,9 +25,9 @@
       } catch {}
       // The way back is offered in this tab until it is closed, see departure.ts.
       try {
-        if (sessionStorage.getItem('from') === 'portfolio') document.documentElement.dataset.fromPond = ''
+        if (sessionStorage.getItem('from') === 'portfolio') document.documentElement.dataset.fromPortfolio = ''
       } catch {}
-      // Whoever dives into the page on samuelming.ch brings along the scheme from there. arrival.ts does the rest.
+      // Whoever comes from samuelming.ch brings along the scheme from there.
       {
         const visit = new URLSearchParams(location.hash.slice(1))
         if (visit.get('from') === 'portfolio') {
@@ -42,8 +42,7 @@
           try {
             sessionStorage.setItem('from', 'portfolio')
           } catch {}
-          document.documentElement.dataset.fromPond = ''
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.arriving = ''
+          document.documentElement.dataset.fromPortfolio = ''
         }
       }
     </script>
