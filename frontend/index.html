@@ -27,7 +27,7 @@
       try {
         if (sessionStorage.getItem('from') === 'portfolio') document.documentElement.dataset.fromPortfolio = ''
       } catch {}
-      // Whoever comes from samuelming.ch brings along the scheme from there.
+      // Whoever comes from samuelming.ch brings along the scheme from there. arrival.ts does the rest.
       {
         const visit = new URLSearchParams(location.hash.slice(1))
         if (visit.get('from') === 'portfolio') {
@@ -43,12 +43,14 @@
             sessionStorage.setItem('from', 'portfolio')
           } catch {}
           document.documentElement.dataset.fromPortfolio = ''
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.arriving = ''
         }
       }
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <div class="cover" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

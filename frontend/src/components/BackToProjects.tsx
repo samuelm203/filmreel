@@ -1,4 +1,4 @@
-import { addressOfProjects, cameFromPortfolio, PROJECTS } from '@/departure'
+import { cameFromPortfolio, leave, PROJECTS } from '@/departure'
 
 /** Leads back to samuelming.ch, for whoever came from there. */
 export function BackToProjects() {
@@ -8,8 +8,10 @@ export function BackToProjects() {
     <a
       href={PROJECTS}
       onClick={(event) => {
-        // Only now it is certain which scheme is picked.
-        event.currentTarget.href = addressOfProjects()
+        // These open the page in another tab or window, so this one stays as it is.
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        void leave()
       }}
       className="pixel-text flex min-h-11 w-max items-center gap-2 decoration-3 underline-offset-4 hover:underline"
     >

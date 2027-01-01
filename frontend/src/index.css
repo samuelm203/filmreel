@@ -113,6 +113,86 @@
   @apply font-heading text-2xl leading-tight font-semibold;
 }
 
+/*
+ * Blocks over the whole window, for the way to Bookshelf and Filmreel and back. They glide in
+ * before a page is left and out after the other one has arrived. All three sites have the same.
+ */
+.cover {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cover i {
+  position: absolute;
+  /* One by one, because the shorthand without a name is shortened to none in some builds. */
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+.cover i:nth-child(1) {
+  --away: -101% 0;
+  inset: 0 0 42%;
+  background: var(--deep);
+}
+
+.cover i:nth-child(2) {
+  --away: -101% 0;
+  inset: 58% 52% 0 0;
+  background: var(--soft);
+  animation-delay: 0.07s;
+}
+
+.cover i:nth-child(3) {
+  --away: 0 101%;
+  inset: 58% 28% 0 48%;
+  background: var(--pale);
+  animation-delay: 0.14s;
+}
+
+.cover i:nth-child(4) {
+  --away: 101% 0;
+  inset: 58% 0 0 72%;
+  background: var(--vivid);
+  animation-delay: 0.21s;
+}
+
+[data-leaving] .cover,
+[data-arriving] .cover {
+  display: block;
+}
+
+[data-leaving] .cover i {
+  animation-name: glide-over;
+}
+
+/* They wait until arrival.ts knows that the page is ready. */
+[data-arriving] .cover i {
+  animation-name: glide-away;
+  animation-play-state: paused;
+}
+
+[data-arriving='ready'] .cover i {
+  animation-play-state: running;
+}
+
+@keyframes glide-over {
+  from {
+    translate: var(--away);
+  }
+}
+
+@keyframes glide-away {
+  to {
+    translate: var(--away);
+    visibility: hidden;
+  }
+}
+
 @layer base {
   * {
     border-color: currentColor;
