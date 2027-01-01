@@ -84,7 +84,7 @@ export function Viewings({ title }: { title: Title }) {
   if (!viewings.data) {
     return (
       viewings.isError && (
-        <div role="alert" data-pond="calm" className="on-water grid justify-items-start gap-3">
+        <div role="alert" data-block className="surface-deep block-space grid justify-items-start gap-3">
           <p>The viewings could not be loaded.</p>
           <Button variant="outline" onClick={() => viewings.refetch()}>
             Try again
@@ -96,9 +96,9 @@ export function Viewings({ title }: { title: Title }) {
   const list = viewings.data
 
   return (
-    <section aria-labelledby="viewings" data-pond="calm" className="surface-soft p-5 sm:p-7">
+    <section aria-labelledby="viewings" data-block className="surface-deep block-space">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h2 id="viewings" ref={heading} tabIndex={-1} className="text-[clamp(2.5rem,4.4vw,4.25rem)] outline-none">
+        <h2 id="viewings" ref={heading} tabIndex={-1} className="lead-text outline-none">
           Viewings
         </h2>
         <div className="flex flex-wrap gap-2">

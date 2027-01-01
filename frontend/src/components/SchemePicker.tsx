@@ -10,14 +10,14 @@ export function SchemePicker() {
   }
 
   return (
-    <div role="group" aria-label="Colour scheme" className="pixel-text flex flex-wrap gap-x-6">
+    <div role="group" aria-label="Colour scheme" className="link-text flex flex-wrap gap-x-5">
       {schemes.map((scheme) => (
         <button
           key={scheme}
           type="button"
           aria-pressed={scheme === picked}
           onClick={() => pick(scheme)}
-          className="min-h-11 decoration-3 underline-offset-4 hover:underline aria-pressed:font-extrabold aria-pressed:underline"
+          className="min-h-11 underline-offset-4 hover:underline aria-pressed:underline"
         >
           {scheme}
         </button>

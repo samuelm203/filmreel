@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { OwnerPage } from '@/components/OwnerPage'
+import { Back } from '@/components/Back'
 import { GoOn } from '@/components/GoOn'
 import { OwnName } from '@/components/OwnName'
 import { Notice } from '@/components/Page'
@@ -76,44 +77,58 @@ function TitleView({ title }: { title: Title }) {
   const heading = useHeading(displayName(title))
   const viewings = useRef<HTMLDivElement>(null)
   const refreshing = useTitleMutation(title.id, () => refreshTitle(title.id))
+  // Its size depends on the longest word, which has to fit.
+  const longestWord = Math.max(...displayName(title).split(/[\s-]+/).map((word) => word.length))
   return (
     <article>
-      <div className="mt-8 grid items-end gap-x-[clamp(1.5rem,5vw,5rem)] gap-y-8 sm:grid-cols-[minmax(8rem,17.5rem)_1fr]">
-        <div data-pond="name" className="w-40 sm:w-full">
-          <Poster id={title.id} name={title.name} hasPoster={title.hasPoster} />
+      <div className="grid min-[20rem]:grid-cols-[42fr_58fr] sm:grid-cols-[34fr_42fr_24fr]">
+        <div data-block className="surface-deep block-space flex flex-col justify-center sm:row-span-2">
+          <Poster id={title.id} name={title.name} hasPoster={title.hasPoster} className="max-w-[28rem]" />
         </div>
-        <div data-pond="calm" className="on-water min-w-0">
-          <h1 ref={heading} tabIndex={-1} className="outline-none text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance wrap-anywhere sm:text-[clamp(3.5rem,8.4vw,8rem)]">
-            {displayName(title)}
-          </h1>
-          <p className="mt-5 text-lg">{formatKind(title.kind, title.year)}</p>
-          {title.runtime && <p className="mt-1">{formatMinutes(title.runtime)}</p>}
-          {title.goesOn !== null && <p className="mt-1">{outlook(title)}</p>}
-          <div className="mt-3 grid gap-2">
+        <div data-block className="surface-soft block-space flex min-w-0 flex-col justify-between gap-6 sm:col-span-2">
+          <div className="@container">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              style={{ fontSize: `clamp(1.25rem, ${140 / Math.max(longestWord, 8)}cqi, 4.5rem)` }}
+              className="leading-none font-extrabold tracking-[-0.09em] text-balance wrap-anywhere outline-none [font-stretch:112%]"
+            >
+              {displayName(title)}
+            </h1>
+          </div>
+          <div className="grid gap-2">
             <StatusLabel status={title.status} />
             {title.rating && <Stars rating={title.rating} />}
           </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button variant="outline" onClick={() => !refreshing.isPending && refreshing.mutate()}>
-              {refreshing.isPending ? 'Refreshing…' : 'Refresh'}
-            </Button>
-            <RemoveButton title={title} />
-          </div>
-          <p role="status" className="mt-3 text-sm">
-            {refreshing.isError ? refreshError(refreshing.error) : refreshed(title, refreshing.data)}
-          </p>
-          {/* The page for adding the Title says so when it opens this one. */}
-          {!title.hasPoster && state?.posterFailed && (
-            <p role="alert" className="mt-5">
-              The title was added, but its poster could not be fetched.
+          <div>
+            <div className="flex flex-wrap gap-2.5">
+              <Button variant="outline" onClick={() => !refreshing.isPending && refreshing.mutate()}>
+                {refreshing.isPending ? 'Refreshing…' : 'Refresh'}
+              </Button>
+              <RemoveButton title={title} />
+            </div>
+            <p role="status" className="mt-3 text-sm">
+              {refreshing.isError ? refreshError(refreshing.error) : refreshed(title, refreshing.data)}
             </p>
-          )}
+            {/* The page for adding the Title says so when it opens this one. */}
+            {!title.hasPoster && state?.posterFailed && (
+              <p role="alert" className="mt-5">
+                The title was added, but its poster could not be fetched.
+              </p>
+            )}
+          </div>
         </div>
+        <div data-block className="surface-pale block-space grid min-w-0 content-start gap-2">
+          <p>{formatKind(title.kind, title.year)}</p>
+          {title.runtime && <p>{formatMinutes(title.runtime)}</p>}
+          {title.goesOn !== null && <p>{outlook(title)}</p>}
+        </div>
+        <Back label="Back to the reel" />
       </div>
       <OwnName title={title} />
       {title.newSeasons.length > 0 && (
-        <section aria-labelledby="new-season" data-pond="calm" className="surface-soft mt-14 max-w-2xl p-5 sm:p-7">
-          <h2 id="new-season" className="text-[clamp(2.5rem,4.4vw,4.25rem)]">
+        <section aria-labelledby="new-season" data-block className="surface-soft block-space">
+          <h2 id="new-season" className="lead-text">
             {title.newSeasons.length === 1 ? 'New season' : 'New seasons'}
           </h2>
           <p className="mt-4 mb-4">
@@ -122,7 +137,7 @@ function TitleView({ title }: { title: Title }) {
           <GoOn titleId={title.id} name={displayName(title)} newSeasons={title.newSeasons} fallback={viewings} />
         </section>
       )}
-      <div ref={viewings} tabIndex={-1} className="mt-14 outline-none">
+      <div ref={viewings} tabIndex={-1} className="outline-none">
         <Viewings title={title} />
       </div>
       {/* Without a refresh, nothing is known about them. */}
@@ -150,8 +165,8 @@ function outlook({ goesOn, tmdbStatus }: Title): string {
 
 function Seasons({ seasons }: { seasons: Season[] }) {
   return (
-    <section data-pond="calm" className="surface-pale mt-10 max-w-2xl p-5 sm:p-7">
-      <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">Seasons</h2>
+    <section data-block className="surface-pale block-space">
+      <h2 className="lead-text">Seasons</h2>
       {seasons.length === 0 ? (
         <p className="mt-5">TMDB lists no seasons yet.</p>
       ) : (

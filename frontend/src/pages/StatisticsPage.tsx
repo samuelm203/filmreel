@@ -29,8 +29,8 @@ function LoadedStatistics() {
   if (data) {
     return (
       <>
-        <PageHeading>Statistics</PageHeading>
-        <GoalSection className="mt-12 max-w-4xl" />
+        <PageHeading title="Statistics" />
+        <GoalSection />
         <Years statistics={data} />
       </>
     )
@@ -58,17 +58,17 @@ function Years({ statistics: { years: finishedYears, leftOut, partlyLeftOut } }:
   const goalOf = (year: number, kind: Kind) => goals.find((goal) => goal.year === year && goal.kind === kind)?.viewings
 
   return (
-    <section data-pond="calm" className="surface-pale mt-7 max-w-4xl p-5 sm:p-7">
-      <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">By year</h2>
+    <section data-block className="surface-pale block-space">
+      <h2 className="lead-text">By year</h2>
       {years.length === 0 ? (
         <p className="mt-4">Nothing yet. Finish a series or a film.</p>
       ) : (
-        <ol className="mt-3 divide-y-2 divide-current/35">
+        <ol className="mt-3 max-w-4xl divide-y-2 divide-current/35">
           {years.map((totals) => (
             <li key={totals.year} className="grid gap-x-8 gap-y-3 py-5 sm:grid-cols-[8.5rem_1fr]">
               <div className="flex items-baseline justify-between gap-4 sm:flex-col sm:justify-start sm:gap-2">
-                <h3 className="text-[2.2rem] tabular-nums">{totals.year}</h3>
-                <p className="font-heading text-2xl leading-none font-semibold">
+                <h3 className="text-2xl tabular-nums">{totals.year}</h3>
+                <p className="strong-text text-base leading-none">
                   <Hours {...totals} />
                 </p>
               </div>
@@ -126,7 +126,7 @@ function Bar({ label, count, most, goal, fill }: { label: string; count: number;
         <div aria-hidden>
           {count > 0 && <div className={`h-6 min-w-2 border-3 ${fill}`} style={{ width: `${(count / most) * 100}%` }} />}
         </div>
-        <p className="font-heading min-w-9 text-right text-[1.7rem] leading-none font-semibold whitespace-nowrap tabular-nums">
+        <p className="strong-text min-w-9 text-right text-xl leading-none whitespace-nowrap tabular-nums">
           {count}
           {goal !== undefined && (
             <>

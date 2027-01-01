@@ -43,8 +43,8 @@ export function TitleSearch({ children }: { children: (result: SearchResult) => 
   }
 
   return (
-    <section aria-label="Search TMDB" data-pond="calm" className="surface-soft mt-10 p-5 sm:p-7">
-      <form role="search" onSubmit={submit} className="grid grid-cols-1 gap-2">
+    <section aria-label="Search TMDB" data-block className="surface-soft block-space">
+      <form role="search" onSubmit={submit} className="grid max-w-2xl grid-cols-1 gap-2">
         <Label htmlFor="title-search">Name of a series or film</Label>
         <div className="flex flex-wrap gap-2">
           <Input
@@ -70,14 +70,14 @@ export function TitleSearch({ children }: { children: (result: SearchResult) => 
         {!isSearching && search.isError && <p className="problem">{errorMessage(search.error)}</p>}
       </div>
       {search.data && search.data.length > 0 && (
-        <ul ref={list} className="mt-2 divide-y-2 divide-current/35">
+        <ul ref={list} className="mt-2 max-w-2xl divide-y-2 divide-current/35">
           {search.data.slice(0, shown).map((result) => (
             <li key={`${result.kind}-${result.tmdbId}`} className="flex gap-4 py-3">
               <Thumbnail poster={result.poster} />
               <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 {/* Narrow names stand beside what can be done, wide ones above it. */}
                 <div className="min-w-0 flex-[1_1_9rem] wrap-anywhere">
-                  <p className="font-heading text-2xl leading-none font-bold">{result.name}</p>
+                  <p className="strong-text text-lg leading-tight">{result.name}</p>
                   <p className="text-sm">{formatKind(result.kind, result.year)}</p>
                 </div>
                 {children(result)}

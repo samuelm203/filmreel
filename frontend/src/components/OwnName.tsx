@@ -14,11 +14,11 @@ import { useTitleMutation } from '@/lib/title-mutation'
 export function OwnName({ title }: { title: Title }) {
   if (!title.gone && title.name !== null && !title.ownName) return null
   return (
-    <section aria-labelledby="own-name" data-pond="calm" className="surface-pale mt-14 max-w-2xl p-5 sm:p-7">
-      <h2 id="own-name" className="text-[clamp(2.5rem,4.4vw,4.25rem)]">
+    <section aria-labelledby="own-name" data-block className="surface-soft block-space">
+      <h2 id="own-name" className="lead-text">
         {title.gone ? 'No longer on TMDB' : title.ownName ? 'Your own name' : 'Without a name'}
       </h2>
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid max-w-2xl gap-3">
         <p>{explanation(title)}</p>
         {title.name === null && (
           <>

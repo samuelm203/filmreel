@@ -30,9 +30,9 @@ export function LoginPage() {
 
   return (
     <Page>
-      <PageHeading>Log in</PageHeading>
-      <form onSubmit={submit} data-pond="calm" className="surface-pale mt-10 grid max-w-md gap-5 p-5 sm:p-7">
-        <div className="grid gap-2">
+      <PageHeading title="Log in" />
+      <form onSubmit={submit} data-block className="surface-pale block-space grid content-start gap-5">
+        <div className="grid max-w-md gap-2">
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"

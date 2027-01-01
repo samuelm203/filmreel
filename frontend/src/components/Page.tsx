@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { NavLink } from 'react-router'
 import { BackToProjects } from '@/components/BackToProjects'
-import { Pond } from '@/components/Pond'
+import { NameWord } from '@/components/NameWord'
 import { SchemePicker } from '@/components/SchemePicker'
 import {
   AlertDialog,
@@ -20,57 +20,78 @@ import { focusHeading, useHeading } from '@/lib/heading'
 import { announceLogout } from '@/lib/logout'
 import { useIsOwner } from '@/lib/queries'
 
-/** Frame around every page: a pond with the content on it, and the footer. */
-export function Page({ isHome = false, children }: { isHome?: boolean; children: ReactNode }) {
+/** Frame around the pages: blocks of colour without gaps, and the footer. The reel has the name at its side. */
+export function Page({ isHome = false, aside, children }: { isHome?: boolean; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <div data-page className="flex min-h-svh flex-col">
+      {isHome ? <Home aside={aside}>{children}</Home> : <Subpage>{children}</Subpage>}
+      <Footer isHome={isHome} />
+    </div>
+  )
+}
+
+function Home({ aside, children }: { aside: ReactNode; children: ReactNode }) {
   const isOwner = useIsOwner()
   const heading = useHeading()
   return (
-    <div className="flex min-h-svh flex-col">
-      <Pond>
-        {isHome ? (
-          <>
-            {/* The large letters below reach beyond their line, and would take its clicks. */}
-            <div data-pond="calm" className="on-water relative z-10 mb-4 w-max max-w-full empty:hidden">
-              <BackToProjects />
-            </div>
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              data-pond="calm"
-              className="text-vivid w-max max-w-full pb-[0.12em] text-[clamp(min(4.5rem,23vw),21vw,6rem)] outline-none leading-[0.72] sm:text-[clamp(6rem,15vw,14.5rem)]"
-            >
-              {/* Without room, the f of this font runs into the dot of the i. */}
-              <span className="tracking-[0.08em]">f</span>ilmreel
-            </h1>
-            <div data-pond="calm" className="on-water mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-2">
-              <p>The series and films on my reel, in alphabetical order.</p>
-              {isOwner && <Navigation />}
-            </div>
-          </>
-        ) : (
-          <div data-pond="calm" className="on-water w-max max-w-full">
-            <div className="flex flex-wrap gap-x-10">
-              <BackToProjects />
-              {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
-            </div>
+    <main className="grid flex-1 grid-cols-1 grid-rows-[auto_1fr] min-[900px]:grid-cols-[19vw_minmax(0,1fr)] min-[900px]:grid-rows-1">
+      <div data-block className="surface-deep">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="h-[min(34vw,45svh)] p-[max(1.1rem,2vw)] outline-none min-[900px]:sticky min-[900px]:top-0 min-[900px]:h-dvh"
+        >
+          <span className="sr-only">filmreel</span>
+          <NameWord />
+        </h1>
+      </div>
+      <div className="flex min-w-0 flex-col *:last:grow">
+        <div className="grid grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+          <div data-block className="surface-soft block-space flex flex-col justify-between gap-6 min-[900px]:min-h-[15vw]">
+            <p className="lead-text text-balance">The series and films on my reel, in alphabetical order.</p>
+            {isOwner && <Navigation />}
           </div>
-        )}
-        {children}
-      </Pond>
-      <footer className="surface-pale flex flex-wrap items-center justify-between gap-x-10 gap-y-2 px-[max(1rem,3vw)] py-6">
-        <SchemePicker />
-        <div className="flex flex-wrap items-center gap-x-6">
-          <NavigationLink to="/credits">Credits</NavigationLink>
-          {isOwner && <LogoutButton />}
+          {aside}
         </div>
-      </footer>
-    </div>
+        {children}
+      </div>
+    </main>
+  )
+}
+
+function Subpage({ children }: { children: ReactNode }) {
+  const isOwner = useIsOwner()
+  return (
+    <>
+      <header data-block className="surface-pale flex flex-wrap gap-x-8 px-[max(1.1rem,2.6vw)] py-1.5">
+        <BackToProjects />
+        {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
+      </header>
+      <main className="flex flex-1 flex-col *:last:grow">{children}</main>
+    </>
+  )
+}
+
+function Footer({ isHome }: { isHome: boolean }) {
+  const isOwner = useIsOwner()
+  return (
+    <footer
+      data-block
+      className="surface-deep flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[max(1.1rem,2.6vw)] py-4"
+    >
+      <SchemePicker />
+      <div className="flex flex-wrap items-center gap-x-6">
+        {isHome && <BackToProjects />}
+        <NavigationLink to="/credits">Credits</NavigationLink>
+        {isOwner && <LogoutButton />}
+      </div>
+    </footer>
   )
 }
 
 function Navigation() {
   return (
-    <nav aria-label="Site" className="flex flex-wrap gap-x-6">
+    <nav aria-label="Site" className="flex flex-wrap gap-x-5">
       <NavigationLink to="/">Reel</NavigationLink>
       <NavigationLink to="/titles/new">Add title</NavigationLink>
       <NavigationLink to="/statistics">Statistics</NavigationLink>
@@ -83,33 +104,31 @@ function NavigationLink({ to, children }: { to: string; children: ReactNode }) {
     <NavLink
       to={to}
       end
-      className="pixel-text flex min-h-11 items-center decoration-3 underline-offset-4 hover:underline aria-[current=page]:font-extrabold aria-[current=page]:underline"
+      className="link-text flex min-h-11 items-center underline-offset-4 hover:underline aria-[current=page]:underline"
     >
       {children}
     </NavLink>
   )
 }
 
-/** The heading of every page but the reel. */
-export function PageHeading({ children }: { children: string }) {
-  const heading = useHeading(children)
+/** The block with the heading of a page. */
+export function PageHeading({ title, children }: { title: string; children?: ReactNode }) {
+  const heading = useHeading(title)
   return (
-    <h1
-      ref={heading}
-      tabIndex={-1}
-      data-pond="calm"
-      className="on-water mt-6 w-max max-w-full pb-[0.12em] outline-none text-[clamp(3rem,15vw,4.5rem)] leading-[0.84] text-balance sm:text-[clamp(4.5rem,8.4vw,8rem)]"
-    >
+    <div data-block className="surface-deep block-space">
+      <h1 ref={heading} tabIndex={-1} className="big-text text-balance outline-none">
+        {title}
+      </h1>
       {children}
-    </h1>
+    </div>
   )
 }
 
 /** Message in place of the content, such as an error. */
 export function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div role="alert" data-pond="calm" className="on-water mt-16 grid w-max max-w-full justify-items-start gap-6">
-      <p className="font-heading text-5xl leading-[0.9] font-bold">{title}</p>
+    <div role="alert" data-block className="surface-soft block-space grid content-start justify-items-start gap-6">
+      <p className="lead-text">{title}</p>
       {children}
     </div>
   )
@@ -151,7 +170,7 @@ function LogoutButton() {
         type="button"
         aria-disabled={mutation.isPending}
         onClick={() => !mutation.isPending && (entries.length > 0 ? setIsAsking(true) : mutation.mutate())}
-        className="pixel-text min-h-11 aria-disabled:cursor-default aria-disabled:opacity-60 decoration-3 underline-offset-4 hover:underline"
+        className="link-text min-h-11 underline-offset-4 hover:underline aria-disabled:cursor-default aria-disabled:opacity-60"
       >
         Log out
       </button>

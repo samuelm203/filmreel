@@ -8,34 +8,27 @@ const colors = ['bg-[#6b2d2a]', 'bg-[#2f5a45]', 'bg-[#34465a]', 'bg-[#7a5220]', 
 /** Font size in percent of the poster's width at which the longest word still fits on one line. */
 function nameSize(name: string) {
   const longestWord = Math.max(...name.split(/[\s-]+/).map((word) => word.length))
-  return Math.min(22, Math.max(9, 175 / longestWord))
+  return Math.min(16, Math.max(7, 108 / longestWord))
 }
 
-const frame = 'aspect-2/3 w-full shadow-[0.5rem_0.75rem_0_rgb(0_0_0/0.38)]'
+const frame = 'aspect-2/3 w-full'
 
 type PosterProps = Pick<ReelTitle, 'id' | 'name' | 'hasPoster'> & { className?: string }
 
 /**
- * The Title's own poster, or a drawn one, floating on the pond. It is hidden from screen readers, because the name always
- * stands next to it.
+ * The Title's own poster, or a drawn one. It is hidden from screen readers, because the name always stands next to it.
  */
 export function Poster({ id, name, hasPoster, className }: PosterProps) {
   const [isBroken, setIsBroken] = useState(false)
+  if (!hasPoster || isBroken) return <DrawnPoster id={id} name={displayName({ name })} className={className} />
   return (
-    // The pond moves this element, so it must have no transition or transform of its own.
-    <div data-pond="raft" className="will-change-transform">
-      {!hasPoster || isBroken ? (
-        <DrawnPoster id={id} name={displayName({ name })} className={className} />
-      ) : (
-        <img
-          src={posterUrl(id)}
-          alt=""
-          loading="lazy"
-          onError={() => setIsBroken(true)}
-          className={cn(frame, 'bg-soft object-cover', className)}
-        />
-      )}
-    </div>
+    <img
+      src={posterUrl(id)}
+      alt=""
+      loading="lazy"
+      onError={() => setIsBroken(true)}
+      className={cn(frame, 'bg-soft object-cover', className)}
+    />
   )
 }
 
@@ -45,14 +38,14 @@ function DrawnPoster({ id, name, className }: { id: number; name: string; classN
     <div
       aria-hidden
       className={cn(
-        '@container flex flex-col overflow-hidden text-[#faf4e8] [text-shadow:none]',
+        '@container flex flex-col overflow-hidden text-[#faf4e8]',
         frame,
         colors[id % colors.length],
         className,
       )}
     >
       <div className="flex-1 border-l-[5cqw] border-black/25 p-[8cqw]">
-        <p className="font-heading line-clamp-6 leading-[0.9] font-bold wrap-anywhere" style={{ fontSize: `${nameSize(name)}cqw` }}>
+        <p className="strong-text line-clamp-6 leading-none tracking-[-0.05em] wrap-anywhere" style={{ fontSize: `${nameSize(name)}cqw` }}>
           {name}
         </p>
       </div>

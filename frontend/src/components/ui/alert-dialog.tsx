@@ -101,7 +101,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "text-5xl",
+        "text-[1.75rem]",
         className
       )}
       {...props}

@@ -11,9 +11,9 @@ export function ReelNews({ titles }: { titles: ReelTitle[] }) {
   const nameless = titles.filter(({ name, gone, ownName }) => name === null || (gone && !ownName))
   return (
     // Stays when it is empty, to take the focus once the last New Season is gone.
-    <div ref={container} tabIndex={-1} className="grid items-start gap-8 outline-none not-empty:mt-10 lg:grid-cols-2">
+    <div ref={container} tabIndex={-1} className="grid outline-none lg:auto-cols-fr lg:grid-flow-col">
       {withNewSeason.length > 0 && (
-        <NewsSection title={withNewSeason.length === 1 ? 'New season' : 'New seasons'}>
+        <NewsSection className="surface-vivid" title={withNewSeason.length === 1 ? 'New season' : 'New seasons'}>
           {withNewSeason.map((series) => (
             <li key={series.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
               <div className="min-w-0 flex-[1_1_9rem]">
@@ -26,7 +26,7 @@ export function ReelNews({ titles }: { titles: ReelTitle[] }) {
         </NewsSection>
       )}
       {nameless.length > 0 && (
-        <NewsSection title="In need of a name">
+        <NewsSection className="surface-deep" title="In need of a name">
           {nameless.map((title) => (
             <li key={title.id} className="py-3">
               <TitleLink title={title} />
@@ -42,10 +42,10 @@ export function ReelNews({ titles }: { titles: ReelTitle[] }) {
   )
 }
 
-function NewsSection({ title, children }: { title: string; children: ReactNode }) {
+function NewsSection({ title, className, children }: { title: string; className: string; children: ReactNode }) {
   return (
-    <section data-pond="calm" className="surface-soft min-w-0 p-5 sm:p-7">
-      <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">{title}</h2>
+    <section data-block className={`block-space min-w-0 ${className}`}>
+      <h2 className="lead-text">{title}</h2>
       <ul className="mt-2 divide-y-2 divide-current/35">{children}</ul>
     </section>
   )
@@ -54,7 +54,7 @@ function NewsSection({ title, children }: { title: string; children: ReactNode }
 const TitleLink = ({ title }: { title: ReelTitle }) => (
   <Link
     to={`/titles/${title.id}`}
-    className="font-heading inline-block py-1 text-2xl leading-none font-bold underline decoration-2 underline-offset-4 wrap-anywhere hover:decoration-4"
+    className="strong-text inline-block py-1 text-lg leading-tight underline decoration-2 underline-offset-4 wrap-anywhere hover:decoration-4"
   >
     {displayName(title)}
   </Link>

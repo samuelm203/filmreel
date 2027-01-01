@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ProgressBar } from '@/components/ProgressBar'
+import { Filling } from '@/components/Filling'
 import { SavingError } from '@/components/SavingError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,45 +14,50 @@ const plurals: Record<Kind, string> = { series: 'series', film: 'films' }
 /** The goals of the current year above the reel, if there are any. */
 export function ReelGoals() {
   const goals = useGoals().data?.goals.filter(({ ahead }) => ahead !== null) ?? []
-  if (goals.length === 0) return null
-  return (
+  return goals.map((goal) => (
     <Link
+      key={goal.kind}
       to="/statistics"
-      data-pond="calm"
-      className="surface-soft group mt-8 grid max-w-xl gap-x-10 gap-y-4 p-4 outline-offset-4 sm:px-5 lg:max-w-5xl lg:auto-cols-fr lg:grid-flow-col"
+      data-block
+      className="surface-soft block-space group @container relative flex flex-col justify-between gap-6 focus-visible:outline-offset-[-0.6rem]"
     >
-      <span className="sr-only">Yearly goals:</span>
-      {goals.map((goal) => (
-        <Progress key={goal.kind} goal={goal} />
-      ))}
+      <span className="sr-only">Yearly goal:</span>
+      <Progress goal={goal} />
     </Link>
-  )
+  ))
 }
 
+/** Fills the block that it is in, which needs `relative`. */
 function Progress({ goal }: { goal: Goal }) {
+  const { year, kind, viewings, finished } = goal
   return (
-    <div>
-      <ProgressBar percentage={Math.min(100, (goal.finished / goal.viewings) * 100)} />
-      <p className="mt-2 group-hover:underline">{goalText(goal)}</p>
-    </div>
+    <>
+      <Filling share={finished / viewings} />
+      <p className="relative">
+        {viewings === 1 ? kind : plurals[kind]} in {year}
+      </p>
+      <p className="relative text-[min(14cqi,5rem)] leading-none font-extrabold tracking-[-0.09em] [font-stretch:112%] group-hover:underline">
+        {finished} of {viewings}
+      </p>
+      <p className="relative">{standing(goal)}</p>
+    </>
   )
 }
 
-/** Such as: 12 of 30 films in 2026 · 2 behind. */
-function goalText({ year, kind, viewings, finished, ahead }: Goal): string {
-  const count = `${finished} of ${viewings} ${viewings === 1 ? kind : plurals[kind]} in ${year}`
-  if (finished >= viewings) return `${count} · goal reached`
-  if (!ahead) return ahead === null ? count : `${count} · on track`
-  return `${count} · ${Math.abs(ahead)}\u00a0${ahead < 0 ? 'behind' : 'ahead'}`
+/** Such as: 2 behind. */
+function standing({ viewings, finished, ahead }: Goal): string | null {
+  if (finished >= viewings) return 'Goal reached'
+  if (!ahead) return ahead === null ? null : 'On track'
+  return `${Math.abs(ahead)} ${ahead < 0 ? 'behind' : 'ahead'}`
 }
 
 /** Shows the goals of this year and lets the Owner set, change and remove each. */
-export function GoalSection({ className }: { className: string }) {
+export function GoalSection() {
   const { data, isError, refetch } = useGoals()
   if (!data) {
     return (
       isError && (
-        <div role="alert" data-pond="calm" className={`on-water grid justify-items-start gap-3 ${className}`}>
+        <div role="alert" data-block className="surface-soft block-space grid justify-items-start gap-3">
           <p>The yearly goals could not be loaded.</p>
           <Button variant="outline" onClick={() => refetch()}>
             Try again
@@ -62,9 +67,9 @@ export function GoalSection({ className }: { className: string }) {
     )
   }
   return (
-    <section data-pond="calm" className={`surface-soft p-5 sm:p-7 ${className}`}>
-      <h2 className="text-[clamp(2.5rem,4.4vw,4.25rem)]">Goals for {data.thisYear}</h2>
-      <div className="mt-5 grid items-start gap-x-10 gap-y-9 md:grid-cols-2">
+    <section data-block className="surface-soft">
+      <h2 className="lead-text block-space">Goals for {data.thisYear}</h2>
+      <div className="grid md:grid-cols-2">
         {(['series', 'film'] as const).map((kind) => (
           <EditableGoal
             key={kind}
@@ -84,11 +89,15 @@ function EditableGoal({ year, kind, goal }: EditableGoalProps) {
   const [isEditing, setIsEditing] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   return (
-    <div className="min-w-0">
-      <h3 ref={heading} tabIndex={-1} className="mb-3 text-3xl outline-none">
+    <div className="block-space @container relative min-w-0">
+      <h3 ref={heading} tabIndex={-1} className="relative z-10 mb-3 text-lg outline-none">
         {plurals[kind]}
       </h3>
-      {goal && <Progress goal={goal} />}
+      {goal && (
+        <div className="grid gap-3">
+          <Progress goal={goal} />
+        </div>
+      )}
       {isEditing ? (
         <GoalForm
           year={year}
@@ -101,9 +110,9 @@ function EditableGoal({ year, kind, goal }: EditableGoalProps) {
         />
       ) : (
         <>
-          {!goal && <p>How many {plurals[kind]} do you want to finish this year?</p>}
+          {!goal && <p className="relative">How many {plurals[kind]} do you want to finish this year?</p>}
           <Button
-            className="mt-4"
+            className="relative mt-4"
             variant={goal ? 'outline' : 'default'}
             aria-label={`${goal ? 'Change goal' : 'Set a goal'} for ${plurals[kind]}`}
             onClick={() => setIsEditing(true)}
@@ -143,7 +152,7 @@ function GoalForm({ year, kind, goal, close }: EditableGoalProps & { close: () =
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-4 grid gap-4">
+    <form onSubmit={submit} noValidate className="relative mt-4 grid gap-4">
       <div className="grid max-w-60 gap-2">
         <Label htmlFor={id}>{plurals[kind]} to finish</Label>
         <Input

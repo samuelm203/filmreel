@@ -17,12 +17,11 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
       />
       <svg
         aria-hidden="true"
-        viewBox="0 0 7 4"
-        shapeRendering="crispEdges"
+        viewBox="0 0 14 9"
         fill="currentColor"
         className="pointer-events-none absolute top-1/2 right-3 w-4 -translate-y-1/2"
       >
-        <path d="M0 0h1v1h1v1h1v1h1v-1h1v-1h1v-1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" />
+        <path d="M0 0h4l3 4 3-4h4L7 9z" />
       </svg>
     </div>
   )

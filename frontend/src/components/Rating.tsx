@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { PixelStar } from '@/components/PixelStar'
+import { Star } from '@/components/Star'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +12,7 @@ export function Stars({ rating, className }: { rating: number; className?: strin
   return (
     <span role="img" aria-label={`Rated ${rating} out of 5 stars`} className={cn('flex flex-wrap gap-1', className)}>
       {choices.map((stars) => (
-        <PixelStar key={stars} isFilled={stars <= rating} className="size-3.5" />
+        <Star key={stars} isFilled={stars <= rating} className="size-3.5" />
       ))}
     </span>
   )
@@ -49,7 +49,7 @@ export function RatingInput({ name, context, rating, disabled, onChange }: Ratin
                 // Covers the star, so that it takes the clicks without being seen.
                 className="absolute inset-0 cursor-pointer opacity-0"
               />
-              <PixelStar isFilled={rating !== null && stars <= rating} className="size-6" />
+              <Star isFilled={rating !== null && stars <= rating} className="size-6" />
               <span className="sr-only">{starName(stars)}</span>
             </label>
           ))}

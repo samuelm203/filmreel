@@ -13,10 +13,10 @@ export function BackToProjects() {
         event.preventDefault()
         void leave()
       }}
-      className="pixel-text flex min-h-11 w-max items-center gap-2 decoration-3 underline-offset-4 hover:underline"
+      className="link-text flex min-h-11 items-center gap-2 underline-offset-4 hover:underline"
     >
-      <svg aria-hidden viewBox="0 0 7 7" shapeRendering="crispEdges" fill="currentColor" className="size-3.5">
-        <path d="M3 0h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM0 3h7v1h-7zM1 4h1v1h-1zM2 5h1v1h-1zM3 6h1v1h-1z" />
+      <svg aria-hidden viewBox="0 0 14 12" fill="currentColor" className="h-3 w-3.5 shrink-0">
+        <path d="M6 0h3.5L5.3 4.7H14v2.6H5.3L9.5 12H6L0 6z" />
       </svg>
       Back to the projects
     </a>

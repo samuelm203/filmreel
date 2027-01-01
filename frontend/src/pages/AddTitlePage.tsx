@@ -40,46 +40,45 @@ function AddTitle() {
 
   return (
     <>
-      <PageHeading>Add a title</PageHeading>
-      <p data-pond="calm" className="on-water mt-4 w-max max-w-full">
-        Filling the reel?{' '}
-        <Link to="/titles/new/many" className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">
-          Add many titles in a row
-        </Link>
-      </p>
-      <div className="max-w-2xl">
-        <TitleSearch>
-          {(result) => {
-            if (result.titleId !== null) {
-              return (
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={`/titles/${result.titleId}`} aria-label={`${result.name} is on the reel, open it`}>
-                    On the reel
-                  </Link>
-                </Button>
-              )
-            }
-            const isMine = mutation.variables === result
+      <PageHeading title="Add a title">
+        <p className="mt-4">
+          Filling the reel?{' '}
+          <Link to="/titles/new/many" className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">
+            Add many titles in a row
+          </Link>
+        </p>
+      </PageHeading>
+      <TitleSearch>
+        {(result) => {
+          if (result.titleId !== null) {
             return (
-              <>
-                <Button
-                  size="sm"
-                  aria-label={`Add ${result.name}`}
-                  busy={mutation.isPending}
-                  onClick={() => add(result)}
-                >
-                  {isMine && mutation.isPending ? 'Adding…' : 'Add'}
-                </Button>
-                {isMine && mutation.isError && (
-                  <p role="alert" className="problem basis-full">
-                    {errorMessage(mutation.error)}
-                  </p>
-                )}
-              </>
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/titles/${result.titleId}`} aria-label={`${result.name} is on the reel, open it`}>
+                  On the reel
+                </Link>
+              </Button>
             )
-          }}
-        </TitleSearch>
-      </div>
+          }
+          const isMine = mutation.variables === result
+          return (
+            <>
+              <Button
+                size="sm"
+                aria-label={`Add ${result.name}`}
+                busy={mutation.isPending}
+                onClick={() => add(result)}
+              >
+                {isMine && mutation.isPending ? 'Adding…' : 'Add'}
+              </Button>
+              {isMine && mutation.isError && (
+                <p role="alert" className="problem basis-full">
+                  {errorMessage(mutation.error)}
+                </p>
+              )}
+            </>
+          )
+        }}
+      </TitleSearch>
     </>
   )
 }

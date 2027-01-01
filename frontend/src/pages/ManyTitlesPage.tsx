@@ -87,16 +87,16 @@ function ManyTitles() {
 
   return (
     <>
-      <PageHeading>Add many titles</PageHeading>
-      <div className="max-w-3xl">
-        <TitleSearch key={searches}>
-          {(result) => (
-            <Button size="sm" aria-label={`Add ${result.name} to the list`} onClick={() => choose(result)}>
-              {entries.some((entry) => isSameTitle(entry, result)) ? 'Add again' : 'Add to list'}
-            </Button>
-          )}
-        </TitleSearch>
-        <div ref={outcome} tabIndex={-1} data-pond="calm" className="on-water mt-7 w-max max-w-full outline-none">
+      <PageHeading title="Add many titles" />
+      <TitleSearch key={searches}>
+        {(result) => (
+          <Button size="sm" aria-label={`Add ${result.name} to the list`} onClick={() => choose(result)}>
+            {entries.some((entry) => isSameTitle(entry, result)) ? 'Add again' : 'Add to list'}
+          </Button>
+        )}
+      </TitleSearch>
+      <div data-block className="surface-pale block-space">
+        <div ref={outcome} tabIndex={-1} className="outline-none">
           <p role="status" className="wrap-anywhere">
             {message || (isEmpty && 'Search for series and films, and they are collected here until you save them.')}
           </p>
@@ -109,8 +109,8 @@ function ManyTitles() {
           )}
         </div>
         {!isEmpty && (
-          <form ref={list} onSubmit={submit} noValidate data-pond="calm" className="surface-pale mt-7 p-5 sm:p-7">
-            <h2 className="text-5xl">Your list</h2>
+          <form ref={list} onSubmit={submit} noValidate className="mt-7 max-w-3xl">
+            <h2 className="lead-text">Your list</h2>
             <p className="mt-3">Titles without a date or year become want to watch.</p>
             <ul className="mt-4 divide-y-2 divide-current/35">
               {entries.map((entry) => (
@@ -179,7 +179,7 @@ function EntryRow({ entry, already, isSaving, onRemove }: EntryRowProps) {
         <Thumbnail poster={poster} />
       </div>
       <div className="wrap-anywhere">
-        <h3 className="text-3xl">{name}</h3>
+        <h3 className="text-lg">{name}</h3>
         <p className="text-sm">{formatKind(kind, year)}</p>
       </div>
       <div className="col-span-2 grid grid-cols-1 gap-3 min-[400px]:col-span-1">

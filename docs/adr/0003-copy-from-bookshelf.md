@@ -9,3 +9,7 @@ Both repositories are under the Apache License 2.0, so code can be copied in eit
 - A fix in a copied part may have to be made in both repositories.
 - The two apps can develop apart, and one can be changed without testing the other.
 - Only what filmreel needs is copied. Parts such as the installable app that works offline are left out until filmreel wants them.
+
+## Update, 2027-01-01
+
+The pond is gone. What is copied now is the look described in [ADR-0005](0005-type-on-blocks-of-colour.md).

@@ -1,11 +1,9 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/handjet';
 @import '@fontsource-variable/martian-mono/standard.css';
 
 @theme inline {
-  --font-heading: 'Handjet Variable', ui-monospace, monospace;
   --font-sans: 'Martian Mono Variable', ui-monospace, monospace;
   --color-deep: var(--deep);
   --color-on-deep: var(--on-deep);
@@ -18,8 +16,8 @@
 }
 
 /*
- * The colour schemes of samuelming.ch. Each has four surfaces, from the deep water to the pale footer, and for each of
- * them the colour of what stands on it.
+ * The colour schemes of samuelming.ch. Each has four surfaces, which are its dark, mid, accent and light tones, and for each
+ * of them the colour of what stands on it.
  */
 :root,
 [data-scheme='blue'] {
@@ -66,35 +64,58 @@
   --on-pale: light-dark(#6b2a0c, #f8d3ba);
 }
 
-/* Large areas in one colour with text on it. */
+/* Blocks in one colour with text on it. Buttons swap the two. */
 @utility surface-deep {
   --surface: var(--deep);
+  --ink: var(--on-deep);
   @apply bg-deep text-on-deep;
 }
 @utility surface-soft {
   --surface: var(--soft);
+  --ink: var(--on-soft);
   @apply bg-soft text-on-soft;
 }
 @utility surface-pale {
   --surface: var(--pale);
+  --ink: var(--on-pale);
   @apply bg-pale text-on-pale;
 }
 @utility surface-vivid {
   --surface: var(--vivid);
+  --ink: var(--on-vivid);
   @apply bg-vivid text-on-vivid;
 }
 
-/* Text on the water, kept apart from what swims past it. */
-@utility on-water {
-  text-shadow:
-    3px 0 var(--deep),
-    -3px 0 var(--deep),
-    0 3px var(--deep),
-    0 -3px var(--deep),
-    2px 2px var(--deep),
-    -2px -2px var(--deep),
-    2px -2px var(--deep),
-    -2px 2px var(--deep);
+/* The room between the edge of a block and what is in it. */
+@utility block-space {
+  padding: max(1.25rem, 2.6vw) max(1.1rem, 2.6vw);
+}
+
+/* Big and bold, as everything that is not small text. */
+@utility strong-text {
+  font-weight: 720;
+  font-stretch: 100%;
+  letter-spacing: -0.075em;
+}
+@utility lead-text {
+  @apply strong-text;
+  font-size: min(max(1.25rem, min(2.07vw, 2.75rem)), 10vw);
+  line-height: 1.12;
+}
+
+@utility big-text {
+  font-size: clamp(min(2.25rem, 12vw), 5.2vw, 5.5rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.09em;
+  line-height: 1;
+}
+
+/* Links in the navigation and the footer. */
+@utility link-text {
+  @apply strong-text;
+  font-size: max(1.0625rem, min(1.5vw, 1.75rem));
+  line-height: 1.2;
 }
 
 /* What went wrong. It has no colour of its own, because none is legible on every surface of every scheme. */
@@ -108,9 +129,31 @@
   }
 }
 
-/* Links and other short words in the pixel font. */
-@utility pixel-text {
-  @apply font-heading text-2xl leading-tight font-semibold;
+/* A copy of the page before, over which the blocks of the new one glide, see Glide.tsx. It covers the new one until then. */
+.old-page {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+}
+
+.old-page * {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-gliding] .old-page {
+  z-index: 0;
+}
+
+[data-gliding] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Blocks that come from below would make the page longer. */
+[data-gliding] [data-page] {
+  overflow: clip;
 }
 
 /*
@@ -219,7 +262,7 @@
   h1,
   h2,
   h3 {
-    @apply font-heading leading-[0.9] font-bold;
+    @apply strong-text leading-[1.12];
   }
   :focus-visible {
     outline: 3px solid;

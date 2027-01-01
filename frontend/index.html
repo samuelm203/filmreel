@@ -16,13 +16,25 @@
     <meta property="og:image" content="https://filmreel.samuelming.ch/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="filmreel in large pixel letters on a pond with koi, a strip of film, television sets, a clapperboard and a cinema ticket." />
+    <meta property="og:image:alt" content="filmreel in large letters below each other, like the pictures on a film, next to blocks of colour." />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
-      // Shows the scheme picked on this device from the first moment on. The page itself loads later.
-      try {
-        document.documentElement.dataset.scheme = localStorage.getItem('scheme') ?? 'blue'
-      } catch {}
+      // Shows the scheme of this device from the first moment on. The page itself loads later. The first visit draws one.
+      const schemes = ['blue', 'burgundy', 'green', 'rust']
+      const showScheme = (scheme) => {
+        document.documentElement.dataset.scheme = scheme
+        try {
+          localStorage.setItem('scheme', scheme)
+        } catch {}
+      }
+      {
+        let scheme
+        try {
+          scheme = localStorage.getItem('scheme')
+        } catch {}
+        if (schemes.includes(scheme)) document.documentElement.dataset.scheme = scheme
+        else showScheme(schemes[Math.floor(Math.random() * schemes.length)])
+      }
       // The way back is offered in this tab until it is closed, see departure.ts.
       try {
         if (sessionStorage.getItem('from') === 'portfolio') document.documentElement.dataset.fromPortfolio = ''
@@ -33,12 +45,7 @@
         if (visit.get('from') === 'portfolio') {
           history.replaceState(null, '', location.pathname + location.search)
           const scheme = visit.get('scheme')
-          if (['blue', 'burgundy', 'green', 'rust'].includes(scheme)) {
-            document.documentElement.dataset.scheme = scheme
-            try {
-              localStorage.setItem('scheme', scheme)
-            } catch {}
-          }
+          if (schemes.includes(scheme)) showScheme(scheme)
           try {
             sessionStorage.setItem('from', 'portfolio')
           } catch {}
