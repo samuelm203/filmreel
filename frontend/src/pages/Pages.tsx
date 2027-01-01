@@ -1,15 +1,16 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { Glide } from '@/components/Glide'
 import { AddTitlePage } from '@/pages/AddTitlePage'
 import { CreditsPage } from '@/pages/CreditsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManyTitlesPage } from '@/pages/ManyTitlesPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ReelPage } from '@/pages/ReelPage'
 import { StatisticsPage } from '@/pages/StatisticsPage'
 import { TitlePage } from '@/pages/TitlePage'
 
-/** Which page belongs to which address. */
+/** Which page belongs to which address. The server has to know them as well, see Frontend.kt. */
 export function Pages({ queryClient }: { queryClient: QueryClient }) {
   const { pathname } = useLocation()
   return (
@@ -22,7 +23,7 @@ export function Pages({ queryClient }: { queryClient: QueryClient }) {
         <Route path="/titles/new/many" element={<ManyTitlesPage />} />
         <Route path="/titles/:id" element={<TitlePage />} />
         <Route path="/statistics" element={<StatisticsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Glide>
   )

@@ -12,6 +12,7 @@ import java.security.MessageDigest
 import java.util.Base64
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -74,6 +75,28 @@ class ServerTest {
             assertEquals("app", client.get("/assets/app.js").bodyAsText())
             assertEquals("<title>filmreel</title>", client.get("/").bodyAsText())
             assertEquals("<title>filmreel</title>", client.get("/login").bodyAsText())
+        }
+
+    @Test
+    fun `every page of the frontend is found, and no other`() =
+        filmreelTest(configure = { copy(frontend = withFrontend(it)) }) {
+            val listed = Regex("""<Route path="(/[^"]*)"""").findAll(Path.of("../frontend/src/pages/Pages.tsx").readText())
+            val pages = listed.map { it.groupValues[1].replace(":id", "7") }.toList()
+            assertContains(pages, "/login")
+            for (page in pages) assertEquals(HttpStatusCode.OK, client.get(page).status, page)
+            for (path in listOf("/nope", "/login/nope", "/assets/old.js")) {
+                val answer = client.get(path)
+                assertEquals(HttpStatusCode.NotFound, answer.status, path)
+                assertEquals("<title>filmreel</title>", answer.bodyAsText())
+                assertEquals("no-cache", answer.headers[HttpHeaders.CacheControl])
+            }
+        }
+
+    @Test
+    fun `browsers keep what has a hash in its name, and ask for the rest`() =
+        filmreelTest(configure = { copy(frontend = withFrontend(it)) }) {
+            assertEquals("max-age=31536000, public, immutable", client.get("/assets/app.js").headers[HttpHeaders.CacheControl])
+            for (path in listOf("/", "/login")) assertEquals("no-cache", client.get(path).headers[HttpHeaders.CacheControl])
         }
 
     @Test

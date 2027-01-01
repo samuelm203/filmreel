@@ -6,7 +6,6 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
-import io.ktor.server.http.content.staticFiles
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respond
@@ -62,9 +61,6 @@ fun Application.filmreel(
             route("{...}") { handle { call.respond(HttpStatusCode.NotFound) } }
         }
 
-        config.frontend?.let { directory ->
-            // The frontend has its own routes such as /login, so unknown paths load it too.
-            staticFiles("/", directory.toFile()) { default("index.html") }
-        }
+        config.frontend?.let { frontend(it) }
     }
 }
