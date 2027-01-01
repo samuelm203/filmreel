@@ -1,4 +1,4 @@
-export const schemes = ['blue', 'burgundy', 'green', 'rust'] as const
+export const schemes = ['blue', 'burgundy', 'green', 'rust', 'violet'] as const
 
 export type Scheme = (typeof schemes)[number]
 

@@ -64,6 +64,17 @@
   --on-pale: light-dark(#6b2a0c, #f8d3ba);
 }
 
+[data-scheme='violet'] {
+  --deep: light-dark(#35155c, #180828);
+  --on-deep: light-dark(#e6d6ff, #cdb2f2);
+  --soft: light-dark(#d9c6f7, #4f2585);
+  --on-soft: light-dark(#35155c, #eee2ff);
+  --vivid: light-dark(#f2c14e, #dcae3f);
+  --on-vivid: light-dark(#251800, #1f1400);
+  --pale: light-dark(#f7f2fe, #281045);
+  --on-pale: light-dark(#35155c, #e2d3f8);
+}
+
 /* Blocks in one colour with text on it. Buttons swap the two. */
 @utility surface-deep {
   --surface: var(--deep);
