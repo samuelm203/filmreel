@@ -48,6 +48,7 @@ function TitleNotice({ error, retry }: { error: Error; retry: () => void }) {
   if (isNotFound(error)) {
     return (
       <Notice title="This title is not on the reel">
+        <p>Gone, like summertime.</p>
         <Button variant="outline" asChild>
           <Link to="/">Back to the reel</Link>
         </Button>
