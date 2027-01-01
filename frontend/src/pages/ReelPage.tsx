@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ReelGoals } from '@/components/Goals'
-import { Notice, Page } from '@/components/Page'
+import { Loading, Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
 import { Stars } from '@/components/Rating'
 import { ReelNews } from '@/components/ReelNews'
@@ -22,12 +22,12 @@ export function ReelPage() {
             <Titles titles={reel.data} />
           </div>
         </>
+      ) : reel.isError ? (
+        <Notice title="The reel could not be loaded">
+          <Button onClick={() => reel.refetch()}>Try again</Button>
+        </Notice>
       ) : (
-        reel.isError && (
-          <Notice title="The reel could not be loaded">
-            <Button onClick={() => reel.refetch()}>Try again</Button>
-          </Notice>
-        )
+        <Loading />
       )}
     </Page>
   )

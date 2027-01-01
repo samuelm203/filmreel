@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { NavLink } from 'react-router'
 import { BackToProjects } from '@/components/BackToProjects'
 import { NameWord } from '@/components/NameWord'
+import { OwnerName } from '@/components/OwnerName'
 import { SchemePicker } from '@/components/SchemePicker'
 import {
   AlertDialog,
@@ -49,7 +50,9 @@ function Home({ aside, children }: { aside: ReactNode; children: ReactNode }) {
         <div className="flex min-w-0 flex-col *:last:grow">
           <div className="grid grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
             <div data-block className="surface-soft block-space flex flex-col justify-between gap-6">
-              <p className="lead-text text-balance">The series and films on my reel, in alphabetical order.</p>
+              <p className="lead-text text-balance">
+                The series and films on <OwnerName />'s reel, in alphabetical order.
+              </p>
               {isOwner && <Navigation />}
             </div>
             {aside}
@@ -147,6 +150,9 @@ export function PageHeading({ title, children }: { title: string; children?: Rea
     </div>
   )
 }
+
+/** Keeps the room of what is still loading, so the footer does not jump down once it is there. */
+export const Loading = () => <div data-block aria-hidden className="surface-pale min-h-svh" />
 
 /** Message in place of the content, such as an error. */
 export function Notice({ title, children }: { title: string; children?: ReactNode }) {

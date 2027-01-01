@@ -7,6 +7,14 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="A personal reel of series and films, watched and to be watched." />
+    <!-- Loads the font early. Otherwise lines break anew when it arrives, which moves the page. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/martian-mono/files/martian-mono-latin-standard-normal.woff2"
+    />
     <title>filmreel</title>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="filmreel" />
