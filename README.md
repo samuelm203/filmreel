@@ -30,7 +30,7 @@ Open <http://localhost:8080>. The login is at `/login` and is not linked anywher
 
 ## Develop
 
-You need Java 21 and Node.js 22.
+You need Java 25 and Node.js 26.
 
 Create a password hash once:
 

@@ -25,7 +25,7 @@ dependencies {
     testImplementation("io.ktor:ktor-client-mock:$ktor")
 }
 
-kotlin { jvmToolchain(21) }
+kotlin { jvmToolchain(25) }
 
 application { mainClass = "filmreel.MainKt" }
 

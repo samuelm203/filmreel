@@ -6,7 +6,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS backend
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS backend
 WORKDIR /src
 COPY backend/gradlew backend/settings.gradle.kts backend/build.gradle.kts ./
 COPY backend/gradle ./gradle
@@ -17,7 +17,7 @@ RUN mkdir -p src/main/kotlin && echo 'fun main() {}' > src/main/kotlin/Main.kt \
 COPY backend/src ./src
 RUN ./gradlew --no-daemon --offline installDist
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 # The database lives in /data; mount a volume there to keep it.
 ENV FILMREEL_DATABASE=/data/filmreel.db FILMREEL_FRONTEND=/app/frontend
 COPY --from=backend /src/build/install/filmreel /app
