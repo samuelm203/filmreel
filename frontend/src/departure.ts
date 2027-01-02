@@ -3,24 +3,16 @@ import { currentScheme } from '@/lib/scheme'
 /** If samuelming.ch has not come by then, in ms, this page is shown again. */
 const PATIENCE = 10_000
 
-/** The start of samuelming.ch. */
-export const START = 'https://www.samuelming.ch/'
-
 /** The projects on samuelming.ch. */
-export const PROJECTS = `${START}#projects`
-
-type Target = typeof START | typeof PROJECTS
+export const PROJECTS = 'https://www.samuelming.ch/#projects'
 
 /** Whether this tab came here from samuelming.ch. The script in index.html keeps track of that. */
 export const cameFromPortfolio = () => 'fromPortfolio' in document.documentElement.dataset
 
 /** Tells samuelming.ch where the visitor comes from and in which colours. The script in its index.html reads that. */
-function address(to: Target) {
-  const target = new URL(to)
-  const visit = new URLSearchParams({ from: 'filmreel', scheme: currentScheme() })
-  // Without it, samuelming.ch shows the projects.
-  if (to === START) visit.set('at', 'start')
-  target.hash = String(visit)
+function address() {
+  const target = new URL(PROJECTS)
+  target.hash = String(new URLSearchParams({ from: 'filmreel', scheme: currentScheme() }))
   return target.href
 }
 
@@ -30,8 +22,8 @@ export function movesOfCover() {
   return Promise.allSettled(moves.map(({ finished }) => finished))
 }
 
-/** Goes to samuelming.ch. Blocks cover this page before, and that one starts with the same blocks. */
-export async function leave(to: Target) {
+/** Goes to the projects on samuelming.ch. Blocks cover this page before, and that one starts with the same blocks. */
+export async function leave() {
   const page = document.documentElement
   if ('leaving' in page.dataset) return
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -46,5 +38,5 @@ export async function leave(to: Target) {
     addEventListener('pagehide', uncover)
     await movesOfCover()
   }
-  location.assign(address(to))
+  location.assign(address())
 }
