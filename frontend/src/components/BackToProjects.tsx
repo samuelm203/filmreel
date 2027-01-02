@@ -1,9 +1,11 @@
 import { Word } from '@/components/Word'
 import { cameFromPortfolio, leave, PROJECTS } from '@/departure'
+import { useIsOffline } from '@/lib/connection'
 
 /** Leads back to samuelming.ch, for whoever came from there. As a block, a big word fills it. */
 export function BackToProjects({ asBlock = false }: { asBlock?: boolean }) {
-  if (!cameFromPortfolio()) return null
+  const isOffline = useIsOffline()
+  if (!cameFromPortfolio() || isOffline) return null
 
   return (
     <a

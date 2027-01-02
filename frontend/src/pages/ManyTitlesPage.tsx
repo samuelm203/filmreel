@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { Link } from 'react-router'
 import { FinishedOnField } from '@/components/FinishedOnField'
 import { LastSeasonField } from '@/components/LastSeasonField'
+import { OnlineButton } from '@/components/OnlineButton'
 import { OwnerPage } from '@/components/OwnerPage'
 import { PageHeading } from '@/components/Page'
 import { RatingInput } from '@/components/Rating'
@@ -133,9 +134,9 @@ function ManyTitles() {
                   {problem}
                 </p>
               )}
-              <Button type="submit" busy={progress !== null || entries.some(isLoading)}>
+              <OnlineButton type="submit" busy={progress !== null || entries.some(isLoading)}>
                 {progress ?? 'Save the list'}
-              </Button>
+              </OnlineButton>
             </div>
           </form>
         )}

@@ -13,3 +13,7 @@ Both repositories are under the Apache License 2.0, so code can be copied in eit
 ## Update, 2027-01-01
 
 The pond is gone. What is copied now is the look described in [ADR-0005](0005-type-on-blocks-of-colour.md).
+
+## Update, 2027-01-02
+
+The installable app that works offline is now copied as well, but only for reading. The queue with which Bookshelf records without a connection is left out. What differs is that the copy on the device is deleted when it gets too old, because TMDB forbids keeping its data for longer than 6 months.

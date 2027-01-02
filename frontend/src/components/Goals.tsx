@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Filling } from '@/components/Filling'
+import { OnlineButton } from '@/components/OnlineButton'
 import { SavingError } from '@/components/SavingError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -111,14 +112,14 @@ function EditableGoal({ year, kind, goal }: EditableGoalProps) {
       ) : (
         <>
           {!goal && <p className="relative">How many {plurals[kind]} do you want to finish this year?</p>}
-          <Button
+          <OnlineButton
             className="relative mt-4"
             variant={goal ? 'outline' : 'default'}
             aria-label={`${goal ? 'Change goal' : 'Set a goal'} for ${plurals[kind]}`}
             onClick={() => setIsEditing(true)}
           >
             {goal ? 'Change goal' : 'Set a goal'}
-          </Button>
+          </OnlineButton>
         </>
       )}
     </div>
@@ -182,16 +183,16 @@ function GoalForm({ year, kind, goal, close }: EditableGoalProps & { close: () =
       )}
       {mutation.error && !error && <SavingError error={mutation.error} />}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" busy={mutation.isPending}>
+        <OnlineButton type="submit" busy={mutation.isPending}>
           Save goal
-        </Button>
+        </OnlineButton>
         <Button type="button" variant="outline" busy={mutation.isPending} onClick={close}>
           Cancel
         </Button>
         {goal && (
-          <Button type="button" variant="ghost" busy={mutation.isPending} onClick={() => mutation.mutate('remove')}>
+          <OnlineButton type="button" variant="ghost" busy={mutation.isPending} onClick={() => mutation.mutate('remove')}>
             Remove goal
-          </Button>
+          </OnlineButton>
         )}
       </div>
     </form>

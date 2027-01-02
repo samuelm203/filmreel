@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { OnlineButton } from '@/components/OnlineButton'
 import { SavingError } from '@/components/SavingError'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, renameTitle, type Title } from '@/lib/api'
@@ -89,11 +89,11 @@ function NameForm({ title }: { title: Title }) {
       )}
       {mutation.isError && !error && <SavingError error={mutation.error} />}
       <div className="mt-1 flex flex-wrap gap-2">
-        <Button type="submit" size="sm" busy={mutation.isPending}>
+        <OnlineButton type="submit" size="sm" busy={mutation.isPending}>
           Save name
-        </Button>
+        </OnlineButton>
         {title.ownName && (
-          <Button
+          <OnlineButton
             size="sm"
             type="button"
             variant="outline"
@@ -102,7 +102,7 @@ function NameForm({ title }: { title: Title }) {
             onClick={() => mutation.mutate(null, { onSuccess: focusHeading })}
           >
             Remove your name
-          </Button>
+          </OnlineButton>
         )}
       </div>
     </form>

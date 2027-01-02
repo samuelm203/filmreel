@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ApiError, logout } from '@/lib/api'
+import { useIsOffline } from '@/lib/connection'
 import { discardEntries, useEntries } from '@/lib/entries'
 import { focusHeading, useHeading } from '@/lib/heading'
 import { announceLogout } from '@/lib/logout'
@@ -49,7 +50,10 @@ function Home({ aside, children }: { aside: ReactNode; children: ReactNode }) {
         <div className="flex min-w-0 flex-col *:last:grow">
           <div className="grid grid-cols-1 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
             <div data-block className="surface-soft block-space flex flex-col justify-between gap-6">
-              <p className="lead-text text-balance">The series and films on my reel, in alphabetical order.</p>
+              <div className="grid gap-1">
+                <p className="lead-text text-balance">The series and films on my reel, in alphabetical order.</p>
+                <OfflineNote />
+              </div>
               {isOwner && <Navigation />}
             </div>
             {aside}
@@ -66,9 +70,12 @@ function Subpage({ children }: { children: ReactNode }) {
   const isOwner = useIsOwner()
   return (
     <>
-      <header data-block className="surface-pale flex flex-wrap gap-x-8 px-[max(1.1rem,2.6vw)] py-1.5">
-        <BackToProjects />
-        {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
+      <header data-block className="surface-pale px-[max(1.1rem,2.6vw)] py-1.5">
+        <div className="flex flex-wrap gap-x-8">
+          <BackToProjects />
+          {isOwner ? <Navigation /> : <NavigationLink to="/">filmreel</NavigationLink>}
+        </div>
+        <OfflineNote />
       </header>
       <main className="flex flex-1 flex-col *:last:grow">{children}</main>
       <Footer />
@@ -113,11 +120,18 @@ function Footer() {
   )
 }
 
+/** Says why what needs the server is locked. */
+function OfflineNote() {
+  const isOffline = useIsOffline()
+  return <div role="status">{isOffline && <p>Offline. This is what was last loaded.</p>}</div>
+}
+
 function Navigation() {
+  const isOffline = useIsOffline()
   return (
     <nav aria-label="Site" className="flex flex-wrap gap-x-5">
       <NavigationLink to="/">Reel</NavigationLink>
-      <NavigationLink to="/titles/new">Add title</NavigationLink>
+      {!isOffline && <NavigationLink to="/titles/new">Add title</NavigationLink>}
       <NavigationLink to="/statistics">Statistics</NavigationLink>
     </nav>
   )
@@ -162,6 +176,7 @@ export function Notice({ title, children }: { title: string; children?: ReactNod
 }
 
 function LogoutButton() {
+  const isOffline = useIsOffline()
   const entries = useEntries()
   const [isAsking, setIsAsking] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
@@ -195,9 +210,10 @@ function LogoutButton() {
       <button
         ref={button}
         type="button"
+        disabled={isOffline}
         aria-disabled={mutation.isPending}
         onClick={() => !mutation.isPending && (entries.length > 0 ? setIsAsking(true) : mutation.mutate())}
-        className="link-text min-h-11 underline-offset-4 hover:underline aria-disabled:cursor-default aria-disabled:opacity-60"
+        className="link-text min-h-11 underline-offset-4 disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60 hover:underline"
       >
         Log out
       </button>
@@ -217,7 +233,7 @@ function LogoutButton() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel aria-disabled={mutation.isPending}>Stay logged in</AlertDialogCancel>
-            <Button busy={mutation.isPending} onClick={() => mutation.mutate()}>
+            <Button disabled={isOffline} busy={mutation.isPending} onClick={() => mutation.mutate()}>
               Log out
             </Button>
           </AlertDialogFooter>

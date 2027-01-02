@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { DateField } from '@/components/DateField'
+import { OnlineButton } from '@/components/OnlineButton'
 import { SavingError } from '@/components/SavingError'
 import {
   AlertDialog,
@@ -11,7 +12,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { ApiError, goOn } from '@/lib/api'
 import { formatNumbers, today } from '@/lib/format'
 import { useIsDialogSaving, useTitleMutation } from '@/lib/title-mutation'
@@ -34,9 +34,9 @@ export function GoOn({ titleId, name, newSeasons, size, fallback }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !isSaving() && setOpen(next)}>
       <AlertDialogTrigger asChild>
-        <Button ref={button} size={size} aria-label={`Go on with ${name}`}>
+        <OnlineButton ref={button} size={size} aria-label={`Go on with ${name}`}>
           Go on
-        </Button>
+        </OnlineButton>
       </AlertDialogTrigger>
       <AlertDialogContent
         onCloseAutoFocus={(event) => {
@@ -83,9 +83,9 @@ function GoOnForm({ titleId, newSeasons, close }: Pick<Props, 'titleId' | 'newSe
       {mutation.isError && !error && <SavingError error={mutation.error} />}
       <AlertDialogFooter>
         <AlertDialogCancel aria-disabled={mutation.isPending}>Cancel</AlertDialogCancel>
-        <Button type="submit" busy={mutation.isPending}>
+        <OnlineButton type="submit" busy={mutation.isPending}>
           Go on
-        </Button>
+        </OnlineButton>
       </AlertDialogFooter>
     </form>
   )

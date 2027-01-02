@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
+import { OnlineButton } from '@/components/OnlineButton'
 import { OwnerPage } from '@/components/OwnerPage'
 import { PageHeading } from '@/components/Page'
 import { TitleSearch } from '@/components/TitleSearch'
@@ -62,14 +63,14 @@ function AddTitle() {
           const isMine = mutation.variables === result
           return (
             <>
-              <Button
+              <OnlineButton
                 size="sm"
                 aria-label={`Add ${result.name}`}
                 busy={mutation.isPending}
                 onClick={() => add(result)}
               >
                 {isMine && mutation.isPending ? 'Adding…' : 'Add'}
-              </Button>
+              </OnlineButton>
               {isMine && mutation.isError && (
                 <p role="alert" className="problem basis-full">
                   {errorMessage(mutation.error)}

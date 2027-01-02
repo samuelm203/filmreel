@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { OnlineButton } from '@/components/OnlineButton'
 import { OwnerPage } from '@/components/OwnerPage'
 import { Back } from '@/components/Back'
 import { GoOn } from '@/components/GoOn'
@@ -103,9 +104,9 @@ function TitleView({ title }: { title: Title }) {
           </div>
           <div>
             <div className="flex flex-wrap gap-2.5">
-              <Button variant="outline" onClick={() => !refreshing.isPending && refreshing.mutate()}>
+              <OnlineButton variant="outline" onClick={() => !refreshing.isPending && refreshing.mutate()}>
                 {refreshing.isPending ? 'Refreshing…' : 'Refresh'}
-              </Button>
+              </OnlineButton>
               <RemoveButton title={title} />
             </div>
             <p role="status" className="mt-3 text-sm">
@@ -223,7 +224,7 @@ function RemoveButton({ title }: { title: Title }) {
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="outline">Remove</Button>
+        <OnlineButton variant="outline">Remove</OnlineButton>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -239,9 +240,9 @@ function RemoveButton({ title }: { title: Title }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel aria-disabled={mutation.isPending}>Keep title</AlertDialogCancel>
-          <Button busy={mutation.isPending} onClick={remove}>
+          <OnlineButton busy={mutation.isPending} onClick={remove}>
             Remove title
-          </Button>
+          </OnlineButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

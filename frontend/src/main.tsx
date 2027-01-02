@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import { arrive } from '@/arrival'
 import { ScrollToTop } from '@/components/ScrollToTop'
+import { keepOnDevice } from '@/lib/device-copy'
 import { whenLoggedOutElsewhere } from '@/lib/logout'
 import { Pages } from '@/pages/Pages'
 
@@ -18,6 +19,7 @@ const queryClient = new QueryClient({
 })
 
 void arrive(queryClient)
+keepOnDevice(queryClient)
 
 // As after logging out here, nothing private stays.
 whenLoggedOutElsewhere(() => void queryClient.resetQueries())

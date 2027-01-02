@@ -1,3 +1,5 @@
+import { receivedAt, setOffline } from '@/lib/connection'
+
 export type Kind = 'series' | 'film'
 
 /** Status of a Title. A Viewing is only in progress or finished. */
@@ -100,9 +102,20 @@ export class ApiError extends Error {
   }
 }
 
+const saveListeners = new Set<() => void>()
+
+/** Calls the listener after every change that the server has saved. */
+export const onSaved = (listener: () => void) => saveListeners.add(listener)
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`/api${path}`, init)
+  const response = await fetch(`/api${path}`, init).catch((error: unknown) => {
+    // Only the installed app has a service worker. Elsewhere there is nothing to show without a connection.
+    if (!(error instanceof DOMException && error.name === 'AbortError') && navigator.serviceWorker?.controller) setOffline(true)
+    throw error
+  })
+  if (receivedAt(response) !== null) setOffline(true)
   if (!response.ok) throw new ApiError(response, await response.json().catch(() => ({})))
+  if (init?.method) for (const listener of saveListeners) listener()
   return response
 }
 

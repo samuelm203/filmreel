@@ -1,3 +1,4 @@
+import { OnlineButton } from '@/components/OnlineButton'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -57,9 +58,9 @@ export function TitleSearch({ children }: { children: (result: SearchResult) => 
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <Button type="submit" busy={isSearching}>
+          <OnlineButton type="submit" busy={isSearching}>
             Search
-          </Button>
+          </OnlineButton>
         </div>
       </form>
       <div role="status" className="mt-4 empty:hidden">

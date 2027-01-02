@@ -28,6 +28,12 @@ docker run --rm -p 8080:8080 -v filmreel-data:/data -e FILMREEL_SECURE_COOKIE=fa
 
 Open <http://localhost:8080>. The login is at `/login` and is not linked anywhere.
 
+## Put it on an iPhone
+
+Open the site in Safari, tap Share and then "Add to Home Screen". Log in once in the app. It then keeps a copy of the reel on the phone, with all Titles, their posters and Viewings, the statistics and the Yearly Goals, so everything can be read without a connection. Searching, adding and changing need one.
+
+Only the installed app keeps this copy, not an ordinary browser. Logging out deletes it, and so does the app once it learns from the server that the session has ended. What could not be loaded again for 173 days is deleted the next time the app is opened. That keeps to the 6 months of TMDB, because the server may have fetched it up to a week before the phone did.
+
 ## Develop
 
 You need Java 25 and Node.js 26.

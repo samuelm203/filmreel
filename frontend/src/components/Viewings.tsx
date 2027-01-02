@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { DateField } from '@/components/DateField'
 import { FinishedOnField } from '@/components/FinishedOnField'
 import { LastSeasonField } from '@/components/LastSeasonField'
+import { OnlineButton } from '@/components/OnlineButton'
 import { RatingInput } from '@/components/Rating'
 import { SavingError } from '@/components/SavingError'
 import { StatusLabel } from '@/components/StatusLabel'
@@ -105,20 +106,20 @@ export function Viewings({ title }: { title: Title }) {
           {/* Only one Viewing can be in progress. */}
           {list.every((viewing) => viewing.status === 'finished') && (
             <>
-              <Button variant="outline" onClick={() => ask({ kind: 'start' })}>
+              <OnlineButton variant="outline" onClick={() => ask({ kind: 'start' })}>
                 {startLabel(title)}
-              </Button>
+              </OnlineButton>
               {/* With a New Season, this would look like the way to say that it was watched. */}
               {title.newSeasons.length === 0 && (
-                <Button variant="outline" onClick={() => ask({ kind: 'watched' })}>
+                <OnlineButton variant="outline" onClick={() => ask({ kind: 'watched' })}>
                   Mark as watched
-                </Button>
+                </OnlineButton>
               )}
             </>
           )}
-          <Button variant="outline" onClick={() => ask({ kind: 'record' })}>
+          <OnlineButton variant="outline" onClick={() => ask({ kind: 'record' })}>
             Add past viewing
-          </Button>
+          </OnlineButton>
         </div>
       </div>
       {list.length === 0 ? (
@@ -237,16 +238,16 @@ function Controls({ viewing, ask, askForCorrection }: ControlsProps) {
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       {inProgress && (
-        <Button size="sm" onClick={() => ask({ kind: 'finish', viewing })}>
+        <OnlineButton size="sm" onClick={() => ask({ kind: 'finish', viewing })}>
           Finish
-        </Button>
+        </OnlineButton>
       )}
       {/* Of several Stretches, each has its own. */}
       {viewing.stretches.length === 1 && <EditButton open={() => askForCorrection(viewing.id, 1)} />}
       {/* Two buttons, so that the focus does not stay on Delete after giving up. */}
-      <Button key={viewing.status} size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
+      <OnlineButton key={viewing.status} size="sm" variant="outline" onClick={() => ask({ kind: 'delete', viewing })}>
         {inProgress ? 'Give up' : 'Delete'}
-      </Button>
+      </OnlineButton>
     </div>
   )
 }
@@ -257,9 +258,9 @@ function EditButton({ label, open }: { label?: string; open: () => Promise<void>
   return (
     <>
       {/* Not disabled while loading, because that would take the keyboard focus away. */}
-      <Button size="sm" variant="outline" aria-label={label} onClick={() => !editing.isPending && editing.mutate()}>
+      <OnlineButton size="sm" variant="outline" aria-label={label} onClick={() => !editing.isPending && editing.mutate()}>
         Edit
-      </Button>
+      </OnlineButton>
       {editing.isError && (
         <p role="alert" className="problem order-last basis-full">
           The current details could not be loaded. Try again.
@@ -419,9 +420,9 @@ function DetailsForm({ title, task, close }: { title: Title; task: DetailsTask; 
       {mutation.isError && Object.keys(errors).length === 0 && <SavingError error={mutation.error} />}
       <AlertDialogFooter>
         <AlertDialogCancel aria-disabled={mutation.isPending}>Cancel</AlertDialogCancel>
-        <Button type="submit" busy={mutation.isPending}>
+        <OnlineButton type="submit" busy={mutation.isPending}>
           {submitLabels[task.kind]}
-        </Button>
+        </OnlineButton>
       </AlertDialogFooter>
     </form>
   )
@@ -451,9 +452,9 @@ function DeleteViewing({ titleId, viewing, close }: { titleId: number; viewing: 
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel aria-disabled={mutation.isPending}>{previous ? 'Keep going on' : 'Keep viewing'}</AlertDialogCancel>
-        <Button busy={mutation.isPending} onClick={() => mutation.mutate()}>
+        <OnlineButton busy={mutation.isPending} onClick={() => mutation.mutate()}>
           {inProgress ? 'Give up' : 'Delete viewing'}
-        </Button>
+        </OnlineButton>
       </AlertDialogFooter>
     </>
   )
