@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, getGoals, getReel, getSession, getStatistics, getTitle, getViewings, searchTitles } from '@/lib/api'
+import { ApiError, getGoals, getReel, getSession, getStatistics, getTitle, getViewings, getYear, getYears, searchTitles } from '@/lib/api'
 
 /** Tries once more, unless the server has understood the request and refused it. */
 const retry = (failures: number, error: Error) => failures < 1 && !(error instanceof ApiError && error.status < 500)
@@ -54,3 +54,25 @@ export const statisticsQuery = queryOptions({
   gcTime: 0,
   retry,
 })
+
+export const yearsQuery = queryOptions({ queryKey: ['years'], queryFn: getYears, retry })
+
+/** The years that have a review, for use in what only the Owner sees. */
+export function useYears() {
+  const queryClient = useQueryClient()
+  const isOwner = useIsOwner()
+  return useQuery({
+    ...yearsQuery,
+    // As above, logging out must not ask for them again.
+    enabled: () => isOwner && (queryClient.getQueryData(sessionQuery.queryKey)?.owner ?? false),
+  })
+}
+
+export const yearQuery = (year: string) =>
+  queryOptions({
+    queryKey: ['year', year],
+    queryFn: () => getYear(year),
+    // Loaded anew each time it is opened.
+    gcTime: 0,
+    retry,
+  })

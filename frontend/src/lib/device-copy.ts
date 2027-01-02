@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { onSaved, type ReelTitle } from '@/lib/api'
+import { onSaved, type ReelTitle, type Years } from '@/lib/api'
 import { isConnectionLost, onConnectionChange, RECEIVED_AT, receivedAt, setOffline } from '@/lib/connection'
 
 // The service worker keeps every answer that passes through it in here, and deletes it all with the session.
@@ -107,6 +107,9 @@ async function loadAll() {
 
   const { titles } = (await load<{ titles: ReelTitle[] }>('/reel'))!
   const tasks = ['/statistics', '/goals'].map((path) => () => load(path))
+  tasks.push(async () => {
+    for (const year of (await load<Years>('/years'))?.years ?? []) await load(`/years/${year}`)
+  })
   for (const { id, hasPoster } of titles) {
     for (const path of ['', '/viewings']) tasks.push(() => load(`/titles/${id}${path}`))
     if (hasPoster) tasks.push(() => fetchNow(`/titles/${id}/poster`).then((response) => response.blob()))

@@ -9,6 +9,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ReelPage } from '@/pages/ReelPage'
 import { StatisticsPage } from '@/pages/StatisticsPage'
 import { TitlePage } from '@/pages/TitlePage'
+import { YearInReviewPage } from '@/pages/YearInReviewPage'
 
 /** Which page belongs to which address. The server has to know them as well, see Frontend.kt. */
 export function Pages({ queryClient }: { queryClient: QueryClient }) {
@@ -23,6 +24,7 @@ export function Pages({ queryClient }: { queryClient: QueryClient }) {
         <Route path="/titles/new/many" element={<ManyTitlesPage />} />
         <Route path="/titles/:id" element={<TitlePage />} />
         <Route path="/statistics" element={<StatisticsPage />} />
+        <Route path="/years/:year" element={<YearInReviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Glide>

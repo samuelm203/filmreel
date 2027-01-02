@@ -228,6 +228,32 @@ export type Statistics = {
 
 export const getStatistics = async (): Promise<Statistics> => (await request('/statistics')).json()
 
+/** Which years have a review, newest first, and which one to point out around New Year. */
+export type Years = { years: number[]; current: number | null }
+
+export const getYears = async (): Promise<Years> => (await request('/years')).json()
+
+/** The seasons are null for a film and if they are not known. */
+export type TitleInReview = Pick<ReelTitle, 'id' | 'name' | 'hasPoster'> &
+  Pick<Stretch, 'firstSeason' | 'lastSeason'> & { rating: number | null }
+
+/** What there is to tell about a year. Null or empty is what there is nothing to tell about. */
+export type YearInReview = YearTotals & {
+  /** Whether the year is not over yet. */
+  soFar: boolean
+  /** What the year before had. */
+  before: { series: number; films: number } | null
+  goals: { kind: Kind; viewings: number }[]
+  favourites: TitleInReview[]
+  longestFilm: { name: string | null; minutes: number } | null
+  longestSeries: { name: string | null; minutes: number } | null
+  busiestMonth: { month: number; titles: number } | null
+  /** In the order of the calendar. The month is null for what was finished on an unknown day. */
+  months: { month: number | null; titles: TitleInReview[] }[]
+}
+
+export const getYear = async (year: string): Promise<YearInReview> => (await request(`/years/${encodeURIComponent(year)}`)).json()
+
 /** A Yearly Goal with what became of it. */
 export type Goal = {
   year: number

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ReelGoals } from '@/components/Goals'
+import { LookBack } from '@/components/LookBack'
 import { Loading, Notice, Page } from '@/components/Page'
 import { Poster } from '@/components/Poster'
 import { Stars } from '@/components/Rating'
@@ -14,7 +15,15 @@ import { reelQuery } from '@/lib/queries'
 export function ReelPage() {
   const reel = useQuery(reelQuery)
   return (
-    <Page isHome aside={<ReelGoals />}>
+    <Page
+      isHome
+      aside={
+        <>
+          <ReelGoals />
+          <LookBack />
+        </>
+      }
+    >
       {reel.data ? (
         <>
           <ReelNews titles={reel.data} />

@@ -44,6 +44,9 @@ fun statistics(titles: List<Title>, viewingsByTitle: Map<Long, List<Viewing>>): 
     return Statistics(years.sortedByDescending { it.year }, leftOut.size, partly.size)
 }
 
+/** How long the Stretch took, as far as that is known. */
+fun Title.minutesOf(stretch: Stretch): Int = estimate(stretch)?.minutes ?: 0
+
 /** Null while the Stretch is in progress. */
 private fun Title.estimate(stretch: Stretch): Estimate? {
     val year = stretch.finishedOn?.year ?: return null

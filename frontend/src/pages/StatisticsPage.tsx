@@ -5,7 +5,7 @@ import { OwnerPage } from '@/components/OwnerPage'
 import { Notice, PageHeading } from '@/components/Page'
 import { Button } from '@/components/ui/button'
 import type { Kind, Statistics, YearTotals } from '@/lib/api'
-import { isUnauthorized, statisticsQuery, useGoals } from '@/lib/queries'
+import { isUnauthorized, statisticsQuery, useGoals, useYears } from '@/lib/queries'
 
 export function StatisticsPage() {
   return (
@@ -48,6 +48,7 @@ function LoadedStatistics() {
 
 function Years({ statistics: { years: finishedYears, leftOut, partlyLeftOut } }: { statistics: Statistics }) {
   const { goals = [], thisYear = 0 } = useGoals().data ?? {}
+  const reviewed = useYears().data?.years ?? []
   // A year with a goal stays visible, even if nothing was finished in it.
   const goalYears = [...new Set(goals.map(({ year }) => year))].filter((year) => finishedYears.every((finished) => finished.year !== year))
   const years = [
@@ -67,7 +68,19 @@ function Years({ statistics: { years: finishedYears, leftOut, partlyLeftOut } }:
           {years.map((totals) => (
             <li key={totals.year} className="grid gap-x-8 gap-y-3 py-5 sm:grid-cols-[8.5rem_1fr]">
               <div className="flex items-baseline justify-between gap-4 sm:flex-col sm:justify-start sm:gap-2">
-                <h3 className="text-2xl tabular-nums">{totals.year}</h3>
+                <h3 className="text-2xl tabular-nums">
+                  {reviewed.includes(totals.year) ? (
+                    <Link
+                      to={`/years/${totals.year}`}
+                      aria-label={`${totals.year} in review`}
+                      className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:decoration-4"
+                    >
+                      {totals.year}
+                    </Link>
+                  ) : (
+                    totals.year
+                  )}
+                </h3>
                 <p className="strong-text text-base leading-none">
                   <Hours {...totals} />
                 </p>
@@ -81,6 +94,7 @@ function Years({ statistics: { years: finishedYears, leftOut, partlyLeftOut } }:
         </ol>
       )}
       <div className="mt-3 grid max-w-2xl gap-2 text-sm">
+        {reviewed.length > 0 && <p>Open a year to look back on it.</p>}
         {goals.some(({ year }) => year <= thisYear) && <p>The number after the slash is the goal of that year.</p>}
         <p>
           A series or film counts in the year you first finished it, and again each time you watch it again. Hours are an estimate from

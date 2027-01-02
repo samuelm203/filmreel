@@ -54,6 +54,7 @@ fun Application.filmreel(
             viewings(titles, viewings, sessions, clock)
             statistics(titles, viewings, sessions)
             goals(goals, titles, viewings, sessions, clock)
+            yearsInReview(titles, viewings, posters, goals, sessions, clock)
             entries(entries, titles, tmdb, sessions, clock)
             posters(titles, posters, sessions)
             titleSearch(titles, tmdb, sessions)

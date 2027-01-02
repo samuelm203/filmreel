@@ -36,6 +36,10 @@ _Avoid_: Score, review
 **Yearly Goal**:
 How many Viewings to finish in a calendar year, separately for series and films.
 
+**Year in Review**:
+What the Owner has watched in one calendar year, told on cards. Every past year with something finished has one, and the current year from December on.
+_Avoid_: Recap, wrapped, yearly report
+
 **Owner**:
 The one person whose reel this is and who alone can change it.
 _Avoid_: User, admin

@@ -25,6 +25,23 @@ export function formatMinutes(minutes: number): string {
   return [hours && `${hours}\u00a0h`, (rest || !hours) && `${rest}\u00a0min`].filter(Boolean).join('\u00a0')
 }
 
+/** Writes out a duration over a whole year, such as 180 hours or 45 minutes. */
+export function formatHours(minutes: number): string {
+  const [count, unit] = minutes < 60 ? [minutes, 'minute'] : [Math.round(minutes / 60), 'hour']
+  return `${count} ${unit}${count === 1 ? '' : 's'}`
+}
+
+const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' })
+
+/** The name of a month from 1 to 12. */
+export const formatMonth = (month: number) => monthFormat.format(Date.UTC(2000, month - 1))
+
+/** Compares a number with that of another year, such as: 4 more than in 2025. */
+export function compare(count: number, before: number, year: number): string {
+  if (count === before) return `As many as in ${year}`
+  return `${Math.abs(count - before)} ${count > before ? 'more' : 'fewer'} than in ${year}`
+}
+
 /** The name of a Title, also of one whose name was deleted. */
 export const displayName = ({ name }: { name: string | null }) => name ?? 'Without a name'
 
@@ -37,7 +54,7 @@ export function formatNumbers(seasons: number[]): string {
 }
 
 /** Writes out the seasons of a Stretch, such as Seasons 1 to 3; null for a film and if they are not known. */
-export function formatSeasons({ firstSeason, lastSeason, finishedOn }: Stretch): string | null {
+export function formatSeasons({ firstSeason, lastSeason, finishedOn }: Omit<Stretch, 'startedOn'>): string | null {
   if (firstSeason === null) return null
   if (lastSeason === null) return !finishedOn && firstSeason > 1 ? `From season ${firstSeason}` : null
   return firstSeason === lastSeason ? `Season ${lastSeason}` : `Seasons ${firstSeason} to ${lastSeason}`

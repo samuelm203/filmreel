@@ -8,7 +8,7 @@ import io.ktor.server.routing.Route
 import java.nio.file.Path
 
 /** The pages of the frontend besides the reel, as Pages.tsx lists them. */
-private val pages = Regex("login|credits|statistics|titles/[^/]+|titles/new/many")
+private val pages = Regex("login|credits|statistics|years/[^/]+|titles/[^/]+|titles/new/many")
 
 private val aYear = CacheControl.MaxAge(maxAgeSeconds = 31_536_000, visibility = CacheControl.Visibility.Public)
 

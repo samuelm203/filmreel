@@ -2,7 +2,7 @@
 
 A personal website for tracking the series and films you watch. One Owner keeps the reel, everyone else sees the posters and names on it. It is a sister of [Bookshelf](https://github.com/samuelm203/bookshelf).
 
-The Owner searches TMDB and adds Titles, one by one or many in a row, tracks and rates Viewings of them, and goes on with a series when it has a New Season. Statistics show the series, films and estimated hours of each year, and a Yearly Goal can be set for series and for films. Visitors see posters and names, and nothing else.
+The Owner searches TMDB and adds Titles, one by one or many in a row, tracks and rates Viewings of them, and goes on with a series when it has a New Season. Statistics show the series, films and estimated hours of each year, and a Yearly Goal can be set for series and for films. Each year can be looked back on in cards. Visitors see posters and names, and nothing else.
 
 The app refreshes every Title from TMDB once a week, and deletes what it could not refresh for 180 days, because TMDB forbids keeping its data for longer than 6 months. Hours are worked out from the current runtimes each time, so they are an estimate and may change with a refresh.
 
@@ -30,7 +30,7 @@ Open <http://localhost:8080>. The login is at `/login` and is not linked anywher
 
 ## Put it on an iPhone
 
-Open the site in Safari, tap Share and then "Add to Home Screen". Log in once in the app. It then keeps a copy of the reel on the phone, with all Titles, their posters and Viewings, the statistics and the Yearly Goals, so everything can be read without a connection. Searching, adding and changing need one.
+Open the site in Safari, tap Share and then "Add to Home Screen". Log in once in the app. It then keeps a copy of the reel on the phone, with all Titles, their posters and Viewings, the statistics, the Years in Review and the Yearly Goals, so everything can be read without a connection. Searching, adding and changing need one.
 
 Only the installed app keeps this copy, not an ordinary browser. Logging out deletes it, and so does the app once it learns from the server that the session has ended. What could not be loaded again for 173 days is deleted the next time the app is opened. That keeps to the 6 months of TMDB, because the server may have fetched it up to a week before the phone did.
 
